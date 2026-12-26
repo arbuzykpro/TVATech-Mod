@@ -13,6 +13,14 @@ This file was rebuilt from an old chat and the code. Points marked **(from chat)
 - Keep replies short, simple and friendly. Jokes welcome.
 - Say plainly which versions were run in the game and which were only built.
 
+## Phone and laptop
+
+- The owner works from a phone (cloud chat) and a laptop. `main` is where they meet.
+- The laptop runs `Tools/update-laptop.ps1` at login. It replaces the local source with the newest `main`, so work
+  the laptop should get must reach `main` (ask first).
+- On the laptop, offer to push finished work to `main`. If something went missing there, look in `TVATech-backups` in the
+  user folder and at `backup/laptop-...` branches.
+
 ## Active versions
 
 All five share one `mod_version` and are released together.
