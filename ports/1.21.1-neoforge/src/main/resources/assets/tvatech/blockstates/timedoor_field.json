@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "frame=0": { "model": "tvatech:block/timedoor_field_0" },
+    "frame=1": { "model": "tvatech:block/timedoor_field_1" },
+    "frame=2": { "model": "tvatech:block/timedoor_field_2" },
+    "frame=3": { "model": "tvatech:block/timedoor_field_3" },
+    "frame=4": { "model": "tvatech:block/timedoor_field_4" },
+    "frame=5": { "model": "tvatech:block/timedoor_field_5" },
+    "frame=6": { "model": "tvatech:block/timedoor_field_6" },
+    "frame=7": { "model": "tvatech:block/timedoor_field_7" },
+    "frame=0|cell=true": { "model": "tvatech:block/timedoor_field_red_0" },
+    "frame=1|cell=true": { "model": "tvatech:block/timedoor_field_red_1" },
+    "frame=2|cell=true": { "model": "tvatech:block/timedoor_field_red_2" },
+    "frame=3|cell=true": { "model": "tvatech:block/timedoor_field_red_3" },
+    "frame=4|cell=true": { "model": "tvatech:block/timedoor_field_red_4" },
+    "frame=5|cell=true": { "model": "tvatech:block/timedoor_field_red_5" },
+    "frame=6|cell=true": { "model": "tvatech:block/timedoor_field_red_6" },
+    "frame=7|cell=true": { "model": "tvatech:block/timedoor_field_red_7" }
+  }
+}

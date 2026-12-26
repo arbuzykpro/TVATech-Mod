@@ -1,0 +1,24 @@
+﻿{
+    "type":  "minecraft:crafting_shaped",
+    "category":  "building",
+    "key":  {
+                "Q":  {
+                          "item":  "minecraft:quartz"
+                      },
+                "O":  {
+                          "item":  "minecraft:orange_stained_glass"
+                      },
+                "I":  {
+                          "item":  "minecraft:iron_ingot"
+                      }
+            },
+    "pattern":  [
+                    "QQQ",
+                    "QOQ",
+                    "QIQ"
+                ],
+    "result":  {
+                   "id":  "tvatech:terminal",
+                   "count":  2
+               }
+}

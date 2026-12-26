@@ -1,0 +1,27 @@
+﻿{
+    "type":  "minecraft:crafting_shaped",
+    "category":  "equipment",
+    "key":  {
+                "C":  {
+                          "item":  "tvatech:chronovium_ingot"
+                      },
+                "S":  {
+                          "item":  "tvatech:variant_scanner"
+                      },
+                "R":  {
+                          "item":  "tvatech:arc_reactor"
+                      },
+                "A":  {
+                          "item":  "minecraft:amethyst_shard"
+                      }
+            },
+    "pattern":  [
+                    "CAC",
+                    "SRS",
+                    "CAC"
+                ],
+    "result":  {
+                   "id":  "tvatech:mobius_mobile",
+                   "count":  1
+               }
+}

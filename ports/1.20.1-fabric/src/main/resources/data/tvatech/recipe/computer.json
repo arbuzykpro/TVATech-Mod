@@ -1,0 +1,21 @@
+{
+    "type":  "minecraft:crafting_shaped",
+    "category":  "building",
+    "key":  {
+                "Q":  {
+                          "item":  "minecraft:quartz"
+                      },
+                "O":  {
+                          "item":  "minecraft:orange_stained_glass"
+                      },
+                "R":  {
+                          "item":  "minecraft:redstone"
+                      }
+            },
+    "pattern":  [
+                    "QQQ",
+                    "QOQ",
+                    " R "
+                ],
+    "result":  { "item":  "tvatech:computer",  "count":  4 }
+}

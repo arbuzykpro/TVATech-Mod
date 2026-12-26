@@ -1,0 +1,46 @@
+# Version numbers in this file are stamped at build time by build.gradle from
+# gradle.properties (mod_version, mc_version_range) and from the Forge major of
+# the version being built. Do not hard-code them here: a jar built for 26.2 on
+# Forge 65 must not claim to be a 26.3 / Forge 66 mod.
+modLoader="javafml"
+loaderVersion="[${forge_major},)"
+license="MIT"
+issueTrackerURL="https://github.com/yourname/tvatech/issues"
+
+[[mods]]
+modId="tvatech"
+version="${mod_version}"
+displayName="TVA Tech (Loki)"
+authors="YourNameHere"
+description='''
+TVA Tech brings Marvel's Loki to your world.
+
+Adds:
+- The TemPad - pin a location, then jump through time to it. Every jump
+  bumps your variant number and can nudge the local clock.
+- The Mobius Mobile - an in-world GUI with a chrono-lock that freezes every
+  living thing around you, a variant scanner, your personal timeline log and
+  a "time of death" respawn anchor.
+- Pruning - right-click a living thing with a TemPad to remove it from the
+  timeline entirely. No drops, no experience, no corpse.
+- The Variant Scanner - flag living things with variant numbers.
+- Time Door, Arc Reactor and Chronovium blocks, plus Chrono Batteries to keep
+  the gadgets charged.
+
+Everything is configurable in config/tvatech-common.toml (pruning can be
+disabled entirely for family-friendly servers).
+'''
+
+[[dependencies.tvatech]]
+    modId="forge"
+    mandatory=true
+    versionRange="[${forge_major},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.tvatech]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${mc_version_range}"
+    ordering="NONE"
+    side="BOTH"

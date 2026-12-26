@@ -1,0 +1,26 @@
+{
+    "parent":  "tvatech:root",
+    "display":  {
+                    "icon":  { "item":  "tvatech:arc_reactor" },
+                    "title": { "translate": "tvatech.advancement.reactor.title" },
+                    "description": { "translate": "tvatech.advancement.reactor.description" },
+                    "frame":  "task",
+                    "show_toast":  true,
+                    "announce_to_chat":  true,
+                    "hidden":  false
+                },
+    "criteria":  {
+                     "has_item":  {
+                                      "trigger":  "minecraft:inventory_changed",
+                                      "conditions":  {
+                                                         "items":  [
+                                                                       {
+                                                                           "items":  [
+                                                                                         "tvatech:arc_reactor"
+                                                                                     ]
+                                                                       }
+                                                                   ]
+                                                     }
+                                  }
+                 }
+}

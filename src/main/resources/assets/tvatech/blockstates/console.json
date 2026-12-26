@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "type=top,waterlogged=false": {
+      "model": "tvatech:block/console_upper"
+    },
+    "type=top,waterlogged=true": {
+      "model": "tvatech:block/console_upper"
+    },
+    "type=bottom,waterlogged=false": {
+      "model": "tvatech:block/console"
+    },
+    "type=bottom,waterlogged=true": {
+      "model": "tvatech:block/console"
+    },
+    "type=double,waterlogged=false": {
+      "model": "tvatech:block/console_double"
+    },
+    "type=double,waterlogged=true": {
+      "model": "tvatech:block/console_double"
+    }
+  }
+}

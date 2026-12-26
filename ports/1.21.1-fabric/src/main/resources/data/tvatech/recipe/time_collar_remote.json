@@ -1,0 +1,19 @@
+{
+    "type":  "minecraft:crafting_shaped",
+    "category":  "equipment",
+    "key":  {
+                "C":  {
+                          "item":  "tvatech:chronovium_ingot"
+                      },
+                "R":  {
+                          "item":  "minecraft:redstone"
+                      }
+            },
+    "pattern":  [
+                    "RCR"
+                ],
+    "result":  {
+                   "id":  "tvatech:time_collar_remote",
+                   "count":  1
+               }
+}

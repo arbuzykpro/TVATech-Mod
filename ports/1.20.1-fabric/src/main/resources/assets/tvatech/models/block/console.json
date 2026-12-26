@@ -1,0 +1,8 @@
+{
+    "parent":  "minecraft:block/cube_bottom_top",
+    "textures":  {
+                     "top":  "tvatech:block/console",
+                     "bottom":  "tvatech:block/console",
+                     "side":  "tvatech:block/console"
+                 }
+}

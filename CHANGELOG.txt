@@ -1,0 +1,112 @@
+TVA Tech cumulative changelog (all versions in this folder)
+
+4.1.1 (all active versions)
+- Time sickness is now rare: each TemPad trip has a 5-9% chance to make you sick, more for longer jumps. Before, the very first trip always did.
+- Once you are sick, random time slips happen much more often: a 41-70% chance every 2-6 minutes. Before, it was at most 20% every 5-30 minutes.
+
+4.1.0 (all active versions)
+- Spaghettification: travelling on while badly time-sick can turn you into noodles. Your own skin splits into strands, feet first, and is pulled into a crack in time. Everyone nearby sees it.
+- It starts with a 30 second warning (wobbling screen, countdown, a worried Miss Minutes). Three water bottles stop it.
+- You wake up at your respawn point (or your return anchor) with all your items, and the time sickness is gone.
+- Admin command /tva noodle [player].
+- Off switch: noodleEnabled in config/tvatech.json (NeoForge and Fabric) or the mod's config file (Forge).
+- Miss Minutes no longer answers above your own chat message.
+- Pruning a player now sends them to their respawn point. Before, it left them stuck as a ghost.
+- /tva command replies no longer repeat earlier replies.
+- Clients and servers both need 4.1.0.
+
+4.0.0 (all active versions)
+- Miss Minutes can have a real AI brain: a small open language model (Qwen2.5 0.5B) that runs on the player's own processor. No graphics card, account or extra app needed. Type 'mm brain' to set it up: a one-time 353 MB download, only after you agree. 'mm brain' also turns it off again.
+- Made for weak computers: two low-priority threads at most (one on processors with fewer than 4 threads), under 100 MB of game memory, asleep when she is dismissed or left alone for 5 minutes.
+- She remembers the last few lines of your conversation.
+- She does things when asked in chat: save a mark ("mm save this place as home"), open a door to one ("mm open a door to home", TemPad in hand), list your marks, tell you where you are, the time, your batteries, and what to do next.
+- She answers questions about every gadget, recipe, the show and Minecraft basics from built-in facts, with or without the brain.
+- Without the brain she keeps her scripted lines.
+- Clients and servers both need 4.0.0.
+
+3.8.0 (all active versions)
+- Every item, block and poster texture is redrawn in sharper 32x32 art, most of them animated.
+- New look for the TemPad, Mobius Mobile and Reset Charge screens: brass cases, glowing glass and a power-on effect.
+- Blocks have proper tops and sides, and the console is now a real half-height desk.
+- Miss Minutes is rebuilt as a round cartoon clock with arms, legs and a wave (1.21 and 1.21.1).
+- The Mobius Mobile screen now shows your latest timeline entry.
+- The Reset Charge had an invisible hitbox 15 blocks wide.
+- Miss Minutes could be left behind and doubled after rejoining a world (1.21 and 1.21.1).
+- Advancements could show code names instead of their titles.
+
+3.7.1 (all active versions)
+- Fixed portals vanishing right after they opened: the doorway treated its own portal as something that had walked in, and sent it to the destination. This affected every real doorway in 3.6.4 and 3.7.0; previews were not affected.
+- New PORTAL page in the TemPad: portal and time-cell colors (16 swatches or any hex code), opening and closing animation, speed, a live preview, a test door and reset.
+- Portal style is now per player and is kept after death. /tva portal changes your own portals, the same as the TemPad page. Run from the server console it changes the default for everyone who has not picked a style, and saves it to the config file.
+- "You don't feel right..." now appears in chat when time sickness starts (your first TemPad trip while healthy) instead of when a time slip happens.
+- Fixed the "No marks yet" text running off the TemPad screen.
+- Clients and servers both need 3.7.1.
+
+3.7.0 (all active versions)
+- Rebuilt the TVA portal from scratch: a tall glowing doorway with a moving tunnel inside that has real depth as you walk around it, a white-hot liquid edge, a soft halo, floating embers and light spilling onto the floor.
+- Fixed portals not being visible: grass, flowers and other plants counted as obstacles, so in a field the door opened beside or behind you. Doors now only open inside your view, straight ahead first, and follow slopes and steps.
+- Fixed water, glass and clouds behind a portal being drawn over it.
+- Portals keep the same brightness from every direction and at night.
+- All six opening/closing animations (iris, slit, expand, wipe, bloom, spiral) were redone and now run smoothly on the client.
+- Walking through now matches the visible doorway exactly, including doors standing diagonally.
+- The portal is 1.4 x 2.4 blocks. Purple particles around it are gone.
+
+3.6.4 (all active versions)
+- Fixed doorways occasionally vanishing at diagonal angles: the entity now keeps the exact facing angle instead of snapping to the four compass directions.
+- If the spot directly ahead is blocked, doorways now look for another visible open pocket nearby instead of skipping the animation.
+- Doorways now spawn along the player's actual gaze (including diagonal looks) and rotate to face the player, so they no longer land off to the side or out of view.
+- Fixed the first doorway being hidden in solid blocks: clear-space checks now reject solid blocks and prefer a placement with a clear sightline; the opening animation also starts from a brighter seed.
+- Fixed the first doorway sometimes not appearing: the spawn now bundles a visible animation state, the opening starts from a visible seed, and frustum culling no longer hides flat doorway geometry.
+- Reduced the portal to 1.6 x 2.2 blocks, with matching walk-through volume and clear-space check.
+- Replaced the old block-based Timedoor with an actual animated TVA portal entity (no field/frame blocks are placed).
+- Portal visuals are a layered TVA-style glowing oval with a swirling interior, rotating spokes, shockwave bloom, and configurable opening/closing animations.
+- Added live portal customization: /tva portal status, color/cellcolor <#hex>, open/close <iris|slit|expand|wipe|bloom|spiral> [ticks], preview [cell], reset. /tva feature portal runs a preview in sandbox mode.
+- Portal style is configurable (Forge 26.3: config/tvatech-common.toml; other ports: config/tvatech.json). Each doorway snapshots the style when it opens.
+- Default look: amber #FFA23A, time-cell #FF2A18, iris open 14t / iris close 16t.
+
+3.6.3 (all active versions)
+- Time-slipping is actually noticeable now: slips trigger randomly every 5-30 minutes with a dose ramp (20% cap), with a "You don't feel right..." warning.
+- Drink three water bottles to cure a time slip; the cure lasts 10 in-game days.
+- Inventory chrono batteries (time battery / interval) charge the TemPad and Mobius Mobile with no manual clicking.
+- Cross-dimension TemPad travel no longer cancels itself on the dimension change.
+- 1.21.x: entities that walk into a timedoor now follow through the portal.
+- 26.3 Forge build is no longer beta-labeled (NeoForge-style IDs, normal artifact name) and includes sandbox /tva give|features|feature commands.
+
+3.6.2 (all active versions)
+- Built and delivered the Mobius Mobile manual right-click fix for every active version line.
+
+3.6.1 (all active versions)
+- Fixed Mobius Mobile manual not opening on right-click (it now opens the in-game manual screen).
+
+3.6.0 (all active versions)
+- Shared world timeline and world clock across TemPad/Mobius/mobile systems.
+- TemPad TRAVEL quirk restored (ADD MARK then TRAVEL) with manual-view behavior preserved.
+- Timedoors are reusable; red time-cell doors catch one target and close.
+- Prism 1.21.1 survival instance updated to the 1.21.1 NeoForge 3.6.3 jar.
+
+3.5.2 (all active versions)
+- Added a loading-screen TVA tip about pruning villains.
+- Added a second TVA loading tip about TemPad time distortion.
+
+3.5.1 (all active versions)
+- Added a lore-accurate TVA loading-screen tip shown during world loading.
+
+3.4.2 (all active versions)
+- Added a visible animated timedoor portal block (no particle-only doorway).
+- Added in-world charge pylon visuals with rotating top and beam while charging.
+
+3.3.1 (all active versions)
+- Ported the full 3.3.0 feature set to 1.21.1/1.21 Fabric and 1.21.1 NeoForge (manual opens, Miss Minutes, reset-charge, baton modes, time-cell trap, variant name pool, shared HUD/manual polish).
+- Hardened the time-cell flow: right-click capture, auto-release on timeout/prune, no mob conversion.
+
+3.3.0 (26.3 Forge + 26.3 Fabric)
+- New time-cell trap flow, Miss Minutes assistant, reset-charge automation, expanded TemPad UX, and the 26.3 parity baseline.
+
+3.2.0
+- In-game manuals, charge feedback, and migration-stability improvements.
+
+3.1.0
+- Timeline stabilization and 1.20.1 feature-parity backports.
+
+3.0.0
+- Initial multi-version modular TVA Tech line.

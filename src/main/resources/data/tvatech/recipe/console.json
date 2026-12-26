@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "S": "minecraft:smooth_quartz_slab",
+    "O": "minecraft:orange_stained_glass",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "OOO",
+    "III",
+    "SSS"
+  ],
+  "result": { "id": "tvatech:console", "count": 2 }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "tvatech:chronovium_ingot",
+    "R": "tvatech:arc_reactor",
+    "G": "minecraft:glass"
+  },
+  "pattern": [
+    "GCG",
+    "CRC",
+    "GCG"
+  ],
+  "result": { "id": "tvatech:tempad", "count": 1 }
+}

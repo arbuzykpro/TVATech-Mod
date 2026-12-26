@@ -1,0 +1,356 @@
+package com.tvatech;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import com.tvatech.block.ArcReactorBlock;
+import com.tvatech.block.ChronoviumBlock;
+import com.tvatech.block.TimeDoorBlock;
+import com.tvatech.item.TvaGadgetItem;
+import com.tvatech.item.TvaTooltips;
+import com.tvatech.util.Reg;
+
+/**
+ * Registry holders for every block and item in the mod.
+ *
+ * <p>NeoForge registers lazily: three {@link DeferredRegister}s are created up
+ * front and attached to the mod event bus from {@link #init(IEventBus)}. The
+ * {@link Reg} wrapper hides that behind the same {@code .get()} call shape used
+ * everywhere else in the mod, so gameplay code never sees it.</p>
+ */
+public final class ModContent {
+
+    private ModContent() {}
+
+    // ---------------------------------------------------------------------
+    // Deferred registers
+    // ---------------------------------------------------------------------
+    private static final DeferredRegister.Blocks BLOCKS =
+            DeferredRegister.createBlocks(TVATech.MODID);
+    private static final DeferredRegister.Items ITEMS =
+            DeferredRegister.createItems(TVATech.MODID);
+    private static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, TVATech.MODID);
+
+    private static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, TVATech.MODID);
+    private static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, TVATech.MODID);
+
+    // ---------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------
+    private static ResourceLocation id(String name) {
+        return ResourceLocation.fromNamespaceAndPath(TVATech.MODID, name);
+    }
+
+    /**
+     * Blocks are built inside the register event: NeoForge throws
+     * "Registry is already frozen" the moment a Block is constructed
+     * outside of it, so every factory here stays lazy.
+     */
+    private static Reg<Block> block(String name, java.util.function.Supplier<Block> value) {
+        return new Reg<>(BLOCKS.register(name, value));
+    }
+
+    /** Plain items, same story as the blocks. */
+    private static Reg<Item> item(String name, java.util.function.Supplier<Item> value) {
+        return new Reg<>(ITEMS.register(name, value));
+    }
+
+    /**
+     * Block items must wait: their constructor needs the block itself, whose
+     * holder is only resolved during registration - so these take a factory.
+     */
+    private static Reg<Item> blockItem(String name, java.util.function.Supplier<Item> factory) {
+        return new Reg<>(ITEMS.register(name, factory));
+    }
+
+    // ---------------------------------------------------------------------
+    // Blocks
+    // ---------------------------------------------------------------------
+
+    /** The glowing portal frame from the show. Traversal requires a TemPad. */
+    public static final Reg<Block> TIME_DOOR = block("time_door", () -> new TimeDoorBlock(BlockBehaviour.Properties.of()
+                    
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(3.0F, 6.0F)
+                    .sound(SoundType.COPPER)
+                    .lightLevel(state -> state.getValue(TimeDoorBlock.OPEN) ? 15 : 4)
+                    .noOcclusion()));
+
+    /** Power source: lights the area and feeds the Mobius Mobile's abilities. */
+    public static final Reg<Block> ARC_REACTOR = block("arc_reactor", () -> new ArcReactorBlock(BlockBehaviour.Properties.of()
+                    
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .strength(4.0F, 8.0F)
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> 14)));
+
+    /** Decorative chronovium alloy used to build TVA tech. */
+    public static final Reg<Block> CHRONOVIUM_BLOCK = block("chronovium_block", () -> new ChronoviumBlock(BlockBehaviour.Properties.of()
+                    
+                    .mapColor(MapColor.METAL)
+                    .strength(5.0F, 6.0F)
+                    .sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+
+    /**
+     * The reset charge: place it, dial the chunk radius, arm it, and the
+     * countdown hands the area back to the past - completely.
+     */
+    public static final Reg<Block> RESET_CHARGE = block("reset_charge", () -> new com.tvatech.block.ResetChargeBlock(BlockBehaviour.Properties.of()
+                    
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(1.5F, 3.0F)
+                    .sound(SoundType.AMETHYST)
+                    .lightLevel(state -> 9)
+                    .noOcclusion()));
+
+    // --- TVA office furniture ---------------------------------------------
+
+    /** A wall-mounted terminal: the amber scrolling screens of the Vault. */
+    public static final Reg<Block> COMPUTER = block("computer", () -> new net.minecraft.world.level.block.RotatedPillarBlock(
+                    BlockBehaviour.Properties.of()
+                            
+                            .mapColor(MapColor.COLOR_ORANGE)
+                            .strength(3.0F, 6.0F)
+                            .sound(SoundType.WOOD)
+                            .lightLevel(state -> 7)
+                            .noOcclusion()));
+
+    /** A full-height terminal bank, floor to ceiling. */
+    public static final Reg<Block> TERMINAL = block("terminal", () -> new net.minecraft.world.level.block.RotatedPillarBlock(
+                    BlockBehaviour.Properties.of()
+                            
+                            .mapColor(MapColor.COLOR_ORANGE)
+                            .strength(3.5F, 6.0F)
+                            .sound(SoundType.WOOD)
+                            .lightLevel(state -> 11)
+                            .noOcclusion()));
+
+    /** A half-height console desk. */
+    public static final Reg<Block> CONSOLE = block("console", () -> new net.minecraft.world.level.block.SlabBlock(BlockBehaviour.Properties.of()
+                    
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(2.5F, 5.0F)
+                    .sound(SoundType.WOOD)
+                    .lightLevel(state -> 5)));
+
+    /**
+     * The glowing surface of an open time door.
+     *
+     * <p>Deliberately has no item: a doorway is something the TemPad builds, not
+     * something you carry around and place.</p>
+     */
+    public static final Reg<Block> TIMEDOOR_FIELD = block("timedoor_field", () -> new com.tvatech.block.TimedoorFieldBlock(BlockBehaviour.Properties.of()
+                    
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .noCollission()
+                    .noOcclusion()
+                    .lightLevel(state -> 11)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.GLASS)));
+
+    /**
+     * Chronovium in the stone.
+     *
+     * <p>Mining one drops the ingot directly, the way nether ore drops a
+     * nugget rather than making you smelt it first.</p>
+     */
+    public static final Reg<Block> CHRONOVIUM_ORE = block("chronovium_ore", () -> new Block(BlockBehaviour.Properties.of()
+                    
+                    .mapColor(MapColor.STONE)
+                    .strength(3.0F, 3.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
+
+    /** The same ore, underground, where deepslate is the rock. */
+    public static final Reg<Block> DEEPSLATE_CHRONOVIUM_ORE = block("deepslate_chronovium_ore", () -> new Block(BlockBehaviour.Properties.of()
+                    
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(4.5F, 3.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops()));
+
+    /**
+     * Framed pictures on the Authority's walls.
+     *
+     * <p>No item: these are part of the building.</p>
+     */
+    public static final Reg<Block> TVA_PICTURE = block("tva_picture", () -> new com.tvatech.block.TvaPictureBlock(BlockBehaviour.Properties.of()
+                    
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(2.0F, 5.0F)
+                    .sound(SoundType.WOOD)
+                    .lightLevel(state -> 7)));
+
+    // ---------------------------------------------------------------------
+    // Items
+    // ---------------------------------------------------------------------
+
+    /** The Temporal Access Device. Opens doors through time. */
+    public static final Reg<Item> TEMPAD = item("tempad", () -> new TvaGadgetItem(new Item.Properties()
+                    
+                    .stacksTo(1)
+                    .rarity(Rarity.RARE), TvaTooltips.TEMPAD));
+
+    /** Mobius' sliding mobile: variant scanner, timeline log, chrono abilities. */
+    public static final Reg<Item> MOBIUS_MOBILE = item("mobius_mobile", () -> new TvaGadgetItem(new Item.Properties()
+                    
+                    .stacksTo(1)
+                    .rarity(Rarity.RARE), TvaTooltips.MOBILE));
+
+    /** Handheld barcode reader that tags living things with a variant ID. */
+    public static final Reg<Item> VARIANT_SCANNER = item("variant_scanner", () -> new TvaGadgetItem(new Item.Properties()
+                    
+                    .stacksTo(1), TvaTooltips.SCANNER));
+
+    /** A collar other timelines mind: clamps on a mob or a fellow agent. */
+    public static final Reg<Item> TIME_COLLAR = item("time_collar", () -> new com.tvatech.item.TimeCollarItem(new Item.Properties()
+                    .stacksTo(16)));
+
+    /** Orders a collared creature's last five seconds rolled back. */
+    public static final Reg<Item> TIME_COLLAR_REMOTE = item("time_collar_remote", () -> new com.tvatech.item.TimeCollarRemoteItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.RARE)));
+
+    /** Spendable charge cell used to power the TemPad. */
+    public static final Reg<Item> CHRONO_BATTERY = item("chrono_battery", () -> new TvaGadgetItem(new Item.Properties()
+                    , TvaTooltips.BATTERY));
+
+    /** Raw chronovium ore chunks, smelted into ingots. */
+    public static final Reg<Item> RAW_CHRONOVIUM = item("raw_chronovium", () -> new Item(new Item.Properties()
+                    ));
+
+    /** The alloy everything TVA is built from. */
+    public static final Reg<Item> CHRONOVIUM_INGOT = item("chronovium_ingot", () -> new Item(new Item.Properties()
+                    ));
+
+    /**
+     * The Authority's own field manual.
+     *
+     * <p>A plain item. The pages are applied the moment it is right-clicked, so
+     * carrying it around does not mean carrying thirty pages of lore in the
+     * item's data.</p>
+     */
+    public static final Reg<Item> TVA_MANUAL = item("tva_manual", () -> new com.tvatech.item.TvaManualItem(new Item.Properties()
+                    
+                    .stacksTo(1)
+                    .rarity(Rarity.UNCOMMON)));
+
+    /** One grip, two verdicts: prune a variant, or slow its time. */
+    public static final Reg<Item> TIME_STICK = item("time_stick", () -> new com.tvatech.item.TimeStickItem(new Item.Properties()
+                    
+                    .stacksTo(1)
+                    .rarity(Rarity.RARE)));
+
+    // ---------------------------------------------------------------------
+    // Block items
+    // ---------------------------------------------------------------------
+    public static final Reg<Item> RESET_CHARGE_ITEM = blockItem("reset_charge",
+            () -> new com.tvatech.item.ResetChargeItem(RESET_CHARGE.get(),
+                    new Item.Properties().stacksTo(16)));
+
+    /** Its one and only block entity: the dial memory. */
+    public static final Reg<net.minecraft.world.level.block.entity.BlockEntityType<com.tvatech.block.ResetChargeBlockEntity>> RESET_CHARGE_BE_TYPE =
+            new Reg<>(BLOCK_ENTITIES.register("reset_charge",
+                    () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                            .of(com.tvatech.block.ResetChargeBlockEntity::new, RESET_CHARGE.get())
+                            .build(null)));
+    public static final Reg<Item> TIME_DOOR_ITEM = blockItem("time_door",
+            () -> new BlockItem(TIME_DOOR.get(), new Item.Properties().stacksTo(16)));
+
+    public static final Reg<Item> ARC_REACTOR_ITEM = blockItem("arc_reactor",
+            () -> new BlockItem(ARC_REACTOR.get(), new Item.Properties().stacksTo(16)));
+
+    public static final Reg<Item> CHRONOVIUM_BLOCK_ITEM = blockItem("chronovium_block",
+            () -> new BlockItem(CHRONOVIUM_BLOCK.get(), new Item.Properties().stacksTo(64)));
+
+    public static final Reg<Item> COMPUTER_ITEM = blockItem("computer",
+            () -> new BlockItem(COMPUTER.get(), new Item.Properties().stacksTo(64)));
+
+    public static final Reg<Item> TERMINAL_ITEM = blockItem("terminal",
+            () -> new BlockItem(TERMINAL.get(), new Item.Properties().stacksTo(64)));
+
+    public static final Reg<Item> CHRONOVIUM_ORE_ITEM = blockItem("chronovium_ore",
+            () -> new BlockItem(CHRONOVIUM_ORE.get(), new Item.Properties()));
+
+    public static final Reg<Item> DEEPSLATE_CHRONOVIUM_ORE_ITEM = blockItem("deepslate_chronovium_ore",
+            () -> new BlockItem(DEEPSLATE_CHRONOVIUM_ORE.get(),
+                    new Item.Properties()));
+
+    public static final Reg<Item> CONSOLE_ITEM = blockItem("console",
+            () -> new BlockItem(CONSOLE.get(), new Item.Properties().stacksTo(64)));
+
+    // ---------------------------------------------------------------------
+    // Creative tab
+    // ---------------------------------------------------------------------
+    /** Miss Minutes, the body. Registered as a plain type; nothing spawns her naturally. */
+    public static final Reg<EntityType<com.tvatech.entity.MinutesEntity>> MINUTES =
+            new Reg<>(ENTITY_TYPES.register("minutes",
+                    () -> com.tvatech.entity.MinutesEntity.buildType().build("minutes")));
+
+    /** The animated TVA portal body. Never spawns naturally and never saves. */
+    public static final Reg<EntityType<com.tvatech.entity.TvaPortalEntity>> TVA_PORTAL =
+            new Reg<>(ENTITY_TYPES.register("tva_portal",
+                    () -> com.tvatech.entity.TvaPortalEntity.buildType().build("tva_portal")));
+
+    /** Stands in for a player who is being spaghettified. */
+    public static final Reg<EntityType<com.tvatech.entity.NoodleEntity>> NOODLE =
+            new Reg<>(ENTITY_TYPES.register("noodle",
+                    () -> com.tvatech.entity.NoodleEntity.buildType().build("noodle")));
+
+    public static final Reg<CreativeModeTab> TAB = new Reg<>(TABS.register("tva_tech",
+            () -> CreativeModeTab.builder()
+                    .title(net.minecraft.network.chat.Component.translatable("itemGroup.tvatech.tva_tech"))
+                    .icon(() -> TEMPAD.get().getDefaultInstance())
+                    .displayItems((params, output) -> {
+                        output.accept(TEMPAD.get());
+                        output.accept(MOBIUS_MOBILE.get());
+                        output.accept(VARIANT_SCANNER.get());
+                        output.accept(TIME_COLLAR.get());
+                        output.accept(TIME_COLLAR_REMOTE.get());
+                        output.accept(CHRONO_BATTERY.get());
+                        output.accept(RAW_CHRONOVIUM.get());
+                        output.accept(CHRONOVIUM_INGOT.get());
+                        output.accept(ARC_REACTOR_ITEM.get());
+                        output.accept(CHRONOVIUM_BLOCK_ITEM.get());
+                        output.accept(CHRONOVIUM_ORE_ITEM.get());
+                        output.accept(DEEPSLATE_CHRONOVIUM_ORE_ITEM.get());
+                        output.accept(TIME_DOOR_ITEM.get());
+                        output.accept(COMPUTER_ITEM.get());
+                        output.accept(TERMINAL_ITEM.get());
+                        output.accept(CONSOLE_ITEM.get());
+                        output.accept(TVA_MANUAL.get());
+                        output.accept(TIME_STICK.get());
+                        output.accept(RESET_CHARGE_ITEM.get());
+                    })
+                    .build()));
+
+    /**
+     * Attaches every deferred register to the mod event bus.
+     *
+     * <p>Called from the mod constructor; the actual registration happens when
+     * NeoForge fires the register events.</p>
+     */
+    public static void init(IEventBus bus) {
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        BLOCK_ENTITIES.register(bus);
+        ENTITY_TYPES.register(bus);
+        TABS.register(bus);
+        // The persistent entity-NBT attachment lives in the utility class.
+        com.tvatech.util.TvaData.init(bus);
+    }
+}

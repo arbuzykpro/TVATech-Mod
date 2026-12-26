@@ -1,0 +1,14 @@
+{
+    "type":  "minecraft:crafting_shaped",
+    "category":  "misc",
+    "key":  {
+                "#":  "tvatech:chronovium_block"
+            },
+    "pattern":  [
+                    "#"
+                ],
+    "result":  {
+                   "id":  "tvatech:chronovium_ingot",
+                   "count":  9
+               }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "tvatech:raw_chronovium",
+  "result": {
+    "id": "tvatech:chronovium_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

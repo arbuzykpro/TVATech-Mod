@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "tvatech:raw_chronovium"
+  },
+  "result": {
+    "id": "tvatech:chronovium_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 100
+}

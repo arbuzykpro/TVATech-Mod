@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "tvatech:chronovium_ingot",
+    "R": "minecraft:redstone_block",
+    "A": "minecraft:amethyst_shard",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "ICI",
+    "CAC",
+    "CRC"
+  ],
+  "result": { "id": "tvatech:arc_reactor", "count": 1 }
+}

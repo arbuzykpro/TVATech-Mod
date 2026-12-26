@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "minecraft:paper",
+    "L": "minecraft:leather",
+    "O": "minecraft:orange_dye",
+    "I": "minecraft:ink_sac"
+  },
+  "pattern": [
+    "PLP",
+    "OOO",
+    "PIP"
+  ],
+  "result": { "id": "tvatech:tva_manual", "count": 1 }
+}

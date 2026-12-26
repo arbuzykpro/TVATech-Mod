@@ -1,0 +1,9 @@
+pluginManagement {
+    repositories {
+        // ForgeGradle 6.x is published to Forge's own maven, not the plugin portal.
+        maven { url = 'https://maven.minecraftforge.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+rootProject.name = 'tvatech-1.21-forge'

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": "tvatech:chronovium_ingot",
+    "O": "minecraft:orange_stained_glass",
+    "A": "minecraft:amethyst_shard"
+  },
+  "pattern": [
+    "CAC",
+    "AOA",
+    "CAC"
+  ],
+  "result": { "id": "tvatech:time_door", "count": 2 }
+}

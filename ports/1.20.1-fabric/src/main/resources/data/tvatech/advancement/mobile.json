@@ -1,0 +1,26 @@
+{
+    "parent":  "tvatech:tempad",
+    "display":  {
+                    "icon":  { "item":  "tvatech:mobius_mobile" },
+                    "title": { "translate": "tvatech.advancement.mobile.title" },
+                    "description": { "translate": "tvatech.advancement.mobile.description" },
+                    "frame":  "task",
+                    "show_toast":  true,
+                    "announce_to_chat":  true,
+                    "hidden":  false
+                },
+    "criteria":  {
+                     "has_item":  {
+                                      "trigger":  "minecraft:inventory_changed",
+                                      "conditions":  {
+                                                         "items":  [
+                                                                       {
+                                                                           "items":  [
+                                                                                         "tvatech:mobius_mobile"
+                                                                                     ]
+                                                                       }
+                                                                   ]
+                                                     }
+                                  }
+                 }
+}

@@ -1,0 +1,6 @@
+{
+    "parent":  "minecraft:block/cube_all",
+    "textures":  {
+                     "all":  "tvatech:block/timedoor_field_6"
+                 }
+}

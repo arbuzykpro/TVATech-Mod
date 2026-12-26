@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "tvatech:chronovium_ingot",
+    "M": "minecraft:comparator",
+    "G": "minecraft:glass",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "GCG",
+    "CMC",
+    " R "
+  ],
+  "result": { "id": "tvatech:variant_scanner", "count": 1 }
+}

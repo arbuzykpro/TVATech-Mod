@@ -1,0 +1,95 @@
+// This is a minimal setup of a Forge mod workspace.
+// For complex examples (including AccessTransformers, Jar-in-Jar, and Mixin), see our examples repository.
+// https://github.com/MinecraftForge/MDKExamples
+
+plugins {
+    id 'java'
+    id 'idea'
+    id 'eclipse'
+    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+}
+
+version = project.findProperty('mod_version') ?: '2.0.0'
+group = 'com.tvatech'
+base {
+    archivesName = 'tvatech'
+}
+
+// The Minecraft / Forge pair being built. Defaults live in gradle.properties;
+// build.ps1 overrides them with -P when producing a second target from this
+// same source tree.
+def mcVersion    = project.findProperty('mc_version')    ?: '26.3'
+def forgeVersion = project.findProperty('forge_version') ?: '66.0.12'
+
+// Forge's own major version line tracks the Minecraft minor: 26.2 ships Forge
+// 65, 26.3 ships Forge 66. mods.toml pins loaderVersion to that major, and it
+// has to be right or the jar refuses to load on the version it was built for.
+def forgeMajor = forgeVersion.tokenize('.').first()
+
+// Mojang ships Java 25 to end users in 26.1+, so your mod should target Java 25.
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// Include generated resources
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+
+            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+            systemProperty 'forge.enabledGameTestNamespaces', 'tvatech'
+        }
+
+        register('client')
+
+        register('server') {
+            args '--nogui'
+            // Opt-in core-logic self-check; results are printed to the log on startup.
+            systemProperty 'tva.selftest', 'true'
+        }
+
+        register('gameTestServer')
+
+        register('data') {
+            workingDir = layout.projectDirectory.dir('run-data')
+
+            args '--mod', 'examplemod', '--all', '--output', layout.projectDirectory.dir('src/generated/resources'), '--existing', layout.projectDirectory.dir('src/main/resources')
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it) // In Kotlin, it = this
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${mcVersion}-${forgeVersion}")
+    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.6'
+}
+
+// mods.toml carries hard version numbers. Leaving them in the file would mean a
+// 26.2 jar claiming to work on 26.3 and needing Forge 66, so the file is
+// stamped at build time from the same properties the dependency uses.
+tasks.named('processResources', ProcessResources).configure {
+    def tokens = [
+        mod_version      : project.version.toString(),
+        forge_major      : forgeMajor,
+        mc_version_range : (project.findProperty('mc_version_range')
+                            ?: "[${mcVersion},${mcVersion})")
+    ]
+    inputs.properties(tokens)
+
+    filesMatching('META-INF/mods.toml') {
+        expand(tokens)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // Use the UTF-8 charset for Java compilation
+    // This is done by default in Java 18+, but this ensures it no matter the Java or Gradle version
+    options.encoding = 'UTF-8'
+}

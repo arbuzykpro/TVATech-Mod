@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "tvatech:block/time_door"
+    },
+    "open=true": {
+      "model": "tvatech:block/time_door_open"
+    }
+  }
+}
