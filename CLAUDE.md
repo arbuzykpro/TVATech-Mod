@@ -16,10 +16,9 @@ This file was rebuilt from an old chat and the code. Points marked **(from chat)
 ## Phone and laptop
 
 - The owner works from a phone (cloud chat) and a laptop. `main` is where they meet.
-- The laptop runs `Tools/update-laptop.ps1` at login. It replaces the local source with the newest `main`, so work
-  the laptop should get must reach `main` (ask first).
-- On the laptop, offer to push finished work to `main`. If something went missing there, look in `TVATech-backups` in the
-  user folder and at `backup/laptop-...` branches.
+- The laptop's `update-tva.bat` (kept outside this repo) pulls `main`, builds 1.21.1 NeoForge and installs the jar in
+  the owner's modpack. So whatever reaches `main` ends up in their game: ask first, and never push a broken build.
+- It uses `git pull --ff-only`, so laptop commits must be pushed (ask first) or the next update can fail.
 
 ## Active versions
 
