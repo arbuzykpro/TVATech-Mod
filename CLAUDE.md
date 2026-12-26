@@ -1,0 +1,99 @@
+# TVA Tech: notes for Claude
+
+Minecraft mod based on the *Loki* series. Source is public here; players download it from
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/tva-tech-from-loki).
+
+This file was rebuilt from an old chat and the code. Points marked **(from chat)** can't be checked from this repo.
+
+## Ground rules
+
+- **Ask before publishing.** Get a clear yes before uploading to CurseForge or changing its page.
+  Also ask before pushing, unless the current request already says to push.
+- This repo is **public**. Never commit tokens, emails, chat logs, personal paths or finished jars.
+- Keep replies short, simple and friendly. Jokes welcome.
+- Say plainly which versions were run in the game and which were only built.
+
+## Active versions
+
+All five share one `mod_version` and are released together.
+
+| Minecraft | Loader | Source | JDK | Release jar |
+|---|---|---|---|---|
+| 26.3 | Forge (main) | `src` | 25 | `TVA_tech_26.3_<v>.jar` |
+| 26.3 | Fabric | `ports/26.3-fabric` | 25 | `TVA_tech_26.3_fabric-<v>.jar` |
+| 1.21.1 | NeoForge | `ports/1.21.1-neoforge` | 25 | `TVA_tech_1.21.1_neoforge-<v>.jar` |
+| 1.21.1 | Fabric | `ports/1.21.1-fabric` | 21 | `TVA_tech_1.21.1_fabric-<v>.jar` |
+| 1.21 | Fabric | `ports/1.21-fabric` | 21 | `TVA_tech_1.21_fabric-<v>.jar` |
+
+`ports/1.20.1-fabric` is a frozen private port: leave it alone. The 1.20.1, 1.21 and 1.21.1 Forge folders have no code.
+
+A change normally goes into all five. `Tools/sync-ports.ps1` copies 26.3 Forge to 26.3 Fabric and
+1.21.1 Fabric to 1.21 Fabric (try `-DryRun` first). It lists loader-specific files that need a manual merge.
+1.21.1 NeoForge is always ported by hand.
+
+## Release checklist
+
+1. **Code:** make the change in all five versions.
+2. **Version:** set the same `mod_version` in the root `gradle.properties` and the four active port ones.
+   Fix = patch, new feature = minor, huge update = major.
+3. **Changelog:** add the version at the top of `CHANGELOG.txt`. Copy it to the five `build/libs` version folders too **(from chat)**.
+4. **Build** on Windows, in a path with only plain English letters, with `JAVA_HOME` set to the JDK above:
+   - 26.3 Forge, from the root: `powershell -ExecutionPolicy Bypass -File build.ps1 build`
+   - Fabric, from its port folder: `.\gradlew.bat remapJar`
+   - NeoForge, from its port folder: `.\gradlew.bat build -x test`
+5. **Test:** launch with `-Dtva.selftest=true` and look for PASS/FAIL lines in the log (4.1.1 had 88 checks).
+   Use a clean world, since leftovers cause false failures. Run at least 1.21.1 NeoForge, 1.21.1 Fabric and 26.3 Forge,
+   and look at real gameplay, not only previews.
+6. **Collect jars** in `build/libs/<version> <loader>/`. Keep the old ones. Check each jar opens and has the right version inside.
+7. **Show the user** what changed, what was tested and the release notes. Ask to publish.
+8. **Upload** the five jars to CurseForge after a yes (below).
+9. **Commit** the source, then push if approved.
+
+**Never run `build.ps1 clean`** where finished jars are kept: it deletes the whole `build` folder.
+
+### Release notes
+
+The same text goes on every file. Cover everything since the last *uploaded* version. Leave out bugs players never had.
+
+```
+4.1.1
+[added] ...
+[changed] ...
+[fixed] ...
+```
+
+If the network protocol changed, add: `[changed] Servers and players both need <version>.`
+
+### CurseForge upload (from chat)
+
+- Needs a browser where the user has signed in. Never ask for or type the password.
+- The older site (`legacy.curseforge.com`) has the upload form that worked.
+- For each file: type **Release**, environment **Client and Server**, the one matching loader, the one matching Minecraft version, then the notes.
+- The file field disappears once the jar is attached. Check the attached name and wait for the upload to finish before submitting.
+- New files can take a moment to appear in the list. Check before resubmitting, to avoid duplicates.
+- Afterwards, check that the notes saved on all five. Files go public by themselves after review.
+- To pull a file back, archive it.
+- Project page: one photo upload per minute. Deleting photos is permanent, so ask first. **No photos of the TVA building.**
+
+## Things that already went wrong
+
+- **Sickness and slips are different chances** (`system/TimeGlitch.java`). Getting time-sick is *rare*: 5-9% per trip
+  (`sicknessChance`). Once sick, random slips are *common*: 41-70% every 2-6 minutes (`chance`). Don't swap them.
+- Three water bottles cure sickness, not one.
+- "You don't feel right..." shows only to the player, when they *become* sick, not when they slip.
+- Portals once teleported themselves away. Test with a real door as well as `/tva portal preview`.
+- Pruned players must return to their respawn point.
+- Miss Minutes must reply *after* the player's message (`system/ReplyQueue.java`).
+- Her AI is optional: download only after the player agrees, and it must stay usable on weak PCs.
+
+## Known gaps
+
+- 26.3 Fabric and 1.21 Fabric get built but were not run in the game, up to 4.1.1.
+- Not tested: a real multiplayer server, shaders, big modpacks.
+- 26.3 Forge `mods.toml` still has `YourNameHere` as author.
+- 26.3 has no 3D Miss Minutes model.
+- Building on Linux or in a cloud session has not been tried.
+
+## Status
+
+4.1.1 is the latest version. All five files were uploaded to CurseForge **(from chat)**.
