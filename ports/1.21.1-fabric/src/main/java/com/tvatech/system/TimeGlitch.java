@@ -288,12 +288,6 @@ public final class TimeGlitch {
                 + " blocks out of place");
 
         ServerLevel target = (ServerLevel) player.level();
-        target.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                destination.getX() + 0.5, destination.getY() + 1.2, destination.getZ() + 0.5,
-                120, 1.0, 1.6, 1.0, 0.14);
-        target.sendParticles(ParticleTypes.PORTAL,
-                destination.getX() + 0.5, destination.getY() + 1.0, destination.getZ() + 0.5,
-                60, 0.7, 1.2, 0.7, 0.1);
         target.playSound(null, destination, SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, 1.0F, 0.5F);
 

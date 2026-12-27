@@ -27,7 +27,7 @@ import java.util.UUID;
  *       edges sweep inward, while the TemPad arms itself.</li>
  *   <li><b>Passage</b> - the doorway floods with light, the traveller is pulled
  *       into the middle of it and dropped out of the timeline.</li>
- *   <li><b>Arrival</b> - the same doorway rebuilds on the other side and fades.</li>
+ *   <li><b>Arrival</b> - a portal greets them on the other side, see {@link ArrivalPortal}.</li>
  * </ol>
  *
  * <p>Travel is tracked per player and cancelled automatically on logout, death
@@ -142,11 +142,8 @@ public final class TemporalTravelFX {
                     completeJump(player, pending);
                 }
             } else {
-                ServerLevel arrivalLevel = pending.destinationLevel != null ? pending.destinationLevel : level;
-                runArrival(arrivalLevel, pending);
                 if (pending.elapsed >= pending.arriveTicks) {
                     it.remove();
-                    endArrival(arrivalLevel, pending);
                 }
             }
         }
@@ -211,31 +208,11 @@ public final class TemporalTravelFX {
         }
 
         ServerLevel arrived = player.serverLevel();
-        burst(arrived, pending.destination, ParticleTypes.PORTAL, 80, 0.8, 1.2, 0.8);
+        ArrivalPortal.greet(player, from);
         arrived.playSound(null, pending.destination, SoundEvents.ENDERMAN_TELEPORT,
                 SoundSource.PLAYERS, 0.9F, 0.8F);
 
         TimeTravel.onArrived(player, pending.destination);
-    }
-
-    // ------------------------------------------------------------------
-    // Stage 3: the door rebuilds and fades
-    // ------------------------------------------------------------------
-
-    private static void runArrival(ServerLevel level, Pending pending) {
-        float progress = clamp(pending.elapsed / (float) pending.arriveTicks);
-
-        // Fade out: the door thins as the effect winds down.
-        if (progress > 0.55) {
-            return;
-        }
-        drawTimedoor(level, doorPos(pending.destination, pending.facing), pending.facing,
-                1.0F - progress);
-    }
-
-    private static void endArrival(ServerLevel level, Pending pending) {
-        level.playSound(null, pending.destination, SoundEvents.BEACON_DEACTIVATE,
-                SoundSource.PLAYERS, 0.7F, 1.3F);
     }
 
     // ------------------------------------------------------------------

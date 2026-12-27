@@ -354,6 +354,9 @@ public final class MinutesAI {
         // Whatever has one right answer is never left to a language model.
         String known = MinutesSkills.answer(player, message);
         if (known == null) {
+            known = MinutesRecipes.answer(player.level(), message);
+        }
+        if (known == null) {
             known = MinutesPersona.factFor(message);
         }
         if (known != null) {

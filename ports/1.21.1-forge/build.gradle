@@ -12,12 +12,26 @@ plugins {
 
 version = project.findProperty('mod_version') ?: '2.0.0'
 group = 'com.tvatech'
-base { archivesName = 'TVA_tech_1.21.1' }
+base { archivesName = 'TVA_tech_1.21.1_forge' }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') { expand(version: project.version) }
+}
+
+// Forge wants a mod's classes and resources in one folder when run from Gradle.
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}
+
 minecraft {
-    mappings channel: 'official', version: '1.21.1-20240808.122445'
+    mappings channel: 'official', version: '1.21.1'
     copyIdeResources = true
     runs {
         client { workingDirectory project.file('run'); property 'forge.logging.markers', '' }
@@ -32,7 +46,7 @@ dependencies {
 }
 
 tasks.named('jar') {
-    archiveBaseName = 'TVA_tech_1.21.1'
+    archiveBaseName = 'TVA_tech_1.21.1_forge'
     manifest {
         attributes([
             'Specification-Title'   : 'tvatech',

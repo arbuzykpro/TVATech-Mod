@@ -105,4 +105,12 @@ public final class TvaClient {
     static void show(net.minecraft.client.gui.screens.Screen screen) {
         Minecraft.getInstance().setScreen(screen);
     }
+
+    /** Opens a written book's pages. */
+    public static void openBook(net.minecraft.world.item.ItemStack book) {
+        var pages = net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(book);
+        if (pages != null) {
+            show(new net.minecraft.client.gui.screens.inventory.BookViewScreen(pages));
+        }
+    }
 }

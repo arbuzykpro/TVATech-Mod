@@ -104,8 +104,9 @@ public final class TimeCells {
         entity.setDeltaMovement(Vec3.ZERO);
         entity.resetFallDistance();
 
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL,
-                sx, sky, sz, 30, 0.6, 0.8, 0.6, 0.05);
+        ArrivalPortal.open(level, new Vec3(sx, sky, sz), entity.getYRot(),
+                entity instanceof net.minecraft.server.level.ServerPlayer player
+                        ? TvaPortalStyle.of(player) : TvaPortalStyle.defaults(), true);
         level.playSound(null, x, sky, z, SoundEvents.PORTAL_TRAVEL,
                 SoundSource.PLAYERS, 0.8F, 0.6F);
     }

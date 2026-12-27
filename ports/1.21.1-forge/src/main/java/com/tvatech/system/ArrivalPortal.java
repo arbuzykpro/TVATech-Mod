@@ -1,0 +1,128 @@
+package com.tvatech.system;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import com.tvatech.ModContent;
+import com.tvatech.entity.TvaPortalEntity;
+
+/**
+ * The portal that greets a traveller on the far side.
+ *
+ * <p>It is only a sight: it opens in view of whoever just landed, stands for a
+ * moment and closes itself. Walking into it does nothing.</p>
+ */
+public final class ArrivalPortal {
+
+    private ArrivalPortal() {}
+
+    /** Ticks a portal stands open between its two animations. */
+    private static final int HOLD = 50;
+    /** The same after changing dimension, when the traveller's screen is still loading. */
+    private static final int HOLD_NEW_WORLD = 110;
+    /** Ticks to let the traveller's client settle before the portal opens. */
+    private static final int SETTLE = 3;
+    private static final int SETTLE_NEW_WORLD = 20;
+    /** After this long without room for a portal, a puff of particles has to do. */
+    private static final int GIVE_UP = 40;
+
+    private static final class Landing {
+        final ServerPlayer player;
+        final ServerLevel level;
+        final boolean newWorld;
+        int age;
+
+        Landing(ServerPlayer player, boolean newWorld) {
+            this.player = player;
+            this.level = (ServerLevel) player.level();
+            this.newWorld = newWorld;
+        }
+    }
+
+    private static final Map<UUID, Landing> LANDINGS = new HashMap<>();
+
+    /** Call right after a player has been moved; {@code from} is null when they respawned. */
+    public static void greet(ServerPlayer player, ServerLevel from) {
+        LANDINGS.put(player.getUUID(), new Landing(player, player.level() != from));
+    }
+
+    /** Called once per server tick. */
+    static void tick() {
+        for (Iterator<Landing> it = LANDINGS.values().iterator(); it.hasNext(); ) {
+            Landing landing = it.next();
+            ServerPlayer player = landing.player;
+            if (player.isRemoved() || !player.isAlive() || player.level() != landing.level) {
+                it.remove();
+                continue;
+            }
+            if (player.isChangingDimension()) {
+                continue;
+            }
+            landing.age++;
+            int settle = landing.newWorld ? SETTLE_NEW_WORLD : SETTLE;
+            if (landing.age < settle) {
+                continue;
+            }
+            boolean patient = landing.age < settle + GIVE_UP;
+            if (patient && player.connection != null && !player.onGround() && !player.getAbilities().flying) {
+                // Still falling: the portal belongs where they come down.
+                continue;
+            }
+            DoorPlacement.Spot spot = DoorPlacement.find(player, landing.level,
+                    TimedoorPortal.WIDTH, TimedoorPortal.HEIGHT);
+            if (spot != null) {
+                it.remove();
+                open(landing.level, spot.pos(), spot.yaw(), TvaPortalStyle.of(player), false,
+                        landing.newWorld ? HOLD_NEW_WORLD : HOLD);
+            } else if (!patient) {
+                it.remove();
+                landing.level.sendParticles(ParticleTypes.PORTAL,
+                        player.getX(), player.getY() + 1.0, player.getZ(), 48, 0.6, 1.0, 0.6, 0.08);
+            }
+        }
+    }
+
+    /** Opens one at an exact spot, for travellers without a view of their own. */
+    static void open(ServerLevel level, Vec3 pos, float yaw, TvaPortalStyle.Look look, boolean cell) {
+        open(level, pos, yaw, look, cell, HOLD);
+    }
+
+    private static void open(ServerLevel level, Vec3 pos, float yaw, TvaPortalStyle.Look look,
+                             boolean cell, int hold) {
+        // A crowd coming through together shares one portal.
+        if (!level.getEntitiesOfClass(TvaPortalEntity.class, AABB.ofSize(pos, 3.0, 3.0, 3.0),
+                p -> p.phase() != TvaPortalEntity.PHASE_CLOSING
+                        && p.position().distanceToSqr(pos) < 1.5 * 1.5).isEmpty()) {
+            return;
+        }
+        TvaPortalEntity portal = new TvaPortalEntity(ModContent.TVA_PORTAL.get(), level);
+        portal.setPos(pos);
+        portal.setYRot(yaw);
+        portal.setOldPosAndRot();
+        portal.configure(look.color(cell), look.openAnim(), look.closeAnim(),
+                look.openTicks(), look.closeTicks(), TimedoorPortal.WIDTH, TimedoorPortal.HEIGHT);
+        level.addFreshEntity(portal);
+        portal.playOnce(hold);
+        level.playSound(null, BlockPos.containing(pos), SoundEvents.RESPAWN_ANCHOR_CHARGE,
+                SoundSource.PLAYERS, 0.5F, 1.4F);
+    }
+
+    /** True while a traveller has landed but their portal has not opened yet. */
+    static boolean isExpected(ServerPlayer player) {
+        return LANDINGS.containsKey(player.getUUID());
+    }
+
+    static void clear() {
+        LANDINGS.clear();
+    }
+}

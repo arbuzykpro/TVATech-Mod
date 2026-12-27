@@ -302,14 +302,15 @@ public final class TimeTravel {
         com.tvatech.system.MinutesAI.onArrived(player);
     }
 
-    /** Performs the actual move plus a puff of particles. */
+    /** Performs the actual move: a puff of particles here, a portal over there. */
     public static void travel(ServerPlayer player, ServerLevel level, BlockPos destination) {
+        ServerLevel from = (ServerLevel) player.level();
         BlockPos origin = player.blockPosition();
 
-        level.sendParticles(ParticleTypes.PORTAL,
+        from.sendParticles(ParticleTypes.PORTAL,
                 origin.getX() + 0.5, origin.getY() + 1.0, origin.getZ() + 0.5,
                 48, 0.6, 1.0, 0.6, 0.08);
-        level.playSound(null, origin, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.8F, 1.2F);
+        from.playSound(null, origin, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.8F, 1.2F);
 
         // Full player teleport (resets the camera and chunk tracking).
         player.teleportTo(level,
@@ -317,12 +318,7 @@ public final class TimeTravel {
                 java.util.Set.of(), player.getYRot(), player.getXRot());
 
         ServerLevel target = player.serverLevel();
-        target.sendParticles(ParticleTypes.PORTAL,
-                destination.getX() + 0.5, destination.getY() + 1.0, destination.getZ() + 0.5,
-                48, 0.6, 1.0, 0.6, 0.08);
-        target.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                destination.getX() + 0.5, destination.getY() + 1.2, destination.getZ() + 0.5,
-                30, 0.5, 0.8, 0.5, 0.1);
+        ArrivalPortal.greet(player, from);
         target.playSound(null, destination, SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.7F, 1.0F);
     }
 

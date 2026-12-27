@@ -1,0 +1,27 @@
+{
+    "display":  {
+                    "icon":  {
+                                 "id":  "tvatech:tempad"
+                             },
+                    "title": { "translate": "tvatech.advancement.root.title" },
+                    "description": { "translate": "tvatech.advancement.root.description" },
+                    "frame":  "task",
+                    "background":  "minecraft:textures/block/amethyst_block.png",
+                    "show_toast":  false,
+                    "announce_to_chat":  false
+                },
+    "criteria":  {
+                     "has_tempad":  {
+                                        "trigger":  "minecraft:inventory_changed",
+                                        "conditions":  {
+                                                           "items":  [
+                                                                         {
+                                                                             "items":  [
+                                                                                           "tvatech:tempad"
+                                                                                       ]
+                                                                         }
+                                                                     ]
+                                                       }
+                                    }
+                 }
+}

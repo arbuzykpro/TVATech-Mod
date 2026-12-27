@@ -50,9 +50,11 @@ public class TvaPortalEntity extends Entity {
     private static final EntityDataAccessor<Float> PORTAL_HEIGHT =
             SynchedEntityData.defineId(TvaPortalEntity.class, EntityDataSerializers.FLOAT);
 
-    /** True for a /tva portal preview, which drives its own animation. */
+    /** True for a preview or an arrival portal, which drives its own animation. */
     private boolean preview;
     private int previewAge;
+    /** Ticks it stands open between the two animations. */
+    private int previewHold;
 
     /** The {@code tickCount} at which the current phase began. */
     private int phaseStart;
@@ -103,7 +105,13 @@ public class TvaPortalEntity extends Entity {
 
     /** Turns this entity into a standalone, non-travelling style preview. */
     public void startPreview() {
+        playOnce(50);
+    }
+
+    /** Opens, stands for {@code hold} ticks, closes and is gone. */
+    public void playOnce(int hold) {
         preview = true;
+        previewHold = hold;
         previewAge = 0;
         setPhase(PHASE_OPENING);
     }
@@ -118,7 +126,7 @@ public class TvaPortalEntity extends Entity {
         previewAge++;
         int open = openTicks();
         int close = closeTicks();
-        int hold = 50;
+        int hold = previewHold;
         if (previewAge < open) {
             setPhase(PHASE_OPENING);
         } else if (previewAge < open + hold) {

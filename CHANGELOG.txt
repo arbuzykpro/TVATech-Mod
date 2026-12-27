@@ -1,5 +1,15 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+4.2.0 (all active versions)
+- New versions: Minecraft 1.20.1 Forge and 1.21.1 Forge.
+- A real portal opens in front of you when you arrive, instead of a puff of particles. It uses your own portal style, closes by itself after a moment and is only for show. This goes for trips, time slips, the way to the TVA and back, and whatever you send through a door.
+- The TVA field manual opens again when you right-click it on 1.21 and 1.21.1.
+- Miss Minutes has a second, smarter AI brain to choose from: Qwen2.5 1.5B, a one-time 938 MB download, better at chatting but slower. It wants about 2 GB of memory to spare. The small 353 MB brain stays for weak PCs. Type 'mm brain' to pick, switch or turn it off.
+- She answers crafting questions from the real recipes of the game, other mods included, with or without a brain: 'mm how do i craft a netherite sword'. Small spelling mistakes are fine. Before, the word netherite always got you a note about ancient debris.
+- Recipes on a crafting table come with the layout, row by row.
+- She warms up when she wakes, so the first answer no longer takes much longer than the rest.
+- Works together with 4.1.0 and 4.1.1 servers and players. The recipe answers need 4.2.0 on the server, the smart brain needs it on the player side.
+
 4.1.1 (all active versions)
 - Time sickness is now rare: each TemPad trip has a 5-9% chance to make you sick, more for longer jumps. Before, the very first trip always did.
 - Once you are sick, random time slips happen much more often: a 41-70% chance every 2-6 minutes. Before, it was at most 20% every 5-30 minutes.

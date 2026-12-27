@@ -50,6 +50,7 @@ public final class TvaSelfTest {
         checkWorldClock(server);
         checkMarks(server);
         checkMinutesFacts();
+        checkMinutesRecipes(server);
         checkReplyOrder();
         checkNoodle(server);
         checkSickness(server);
@@ -281,6 +282,45 @@ public final class TvaSelfTest {
                         && com.tvatech.ai.MinutesPersona.factFor("i built a castle today") == null);
     }
 
+    private static void checkMinutesRecipes(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        String[][] asked = {
+                {"how do i craft a netherite sword", "Diamond Sword", "Netherite Ingot", "smithing table"},
+                {"how to make netherite sword?", "Netherite Sword", "Diamond Sword"},
+                {"how do i craft a netherite swrod", "Netherite Sword"},
+                {"whats the recipe for netherite ingots", "4x Netherite Scrap", "4x Gold Ingot"},
+                {"how do i craft a stick", "4x Stick", "any Planks"},
+                {"how do i craft a time stick", "Time Stick", "Chrono Battery"},
+                {"tempad recipe", "TemPad", "4x Chronovium Ingot", "Rows from the top"},
+                {"how do you craft a tem pad", "TemPad"},
+                {"how do i craft a diamond pickaxe in minecraft", "3x Diamond [D] and 2x Stick [S]", "DDD / -S- / -S-"},
+                {"how do i make a boat", "Oak Boat"},
+                {"how do i make a sword", "Which one", "Diamond Sword"},
+                {"how do i get iron", "Raw Iron", "furnace"},
+                {"how is bread made", "3x Wheat"},
+                {"how do i craft a flying toaster", "There's no crafting", "flying toaster"},
+        };
+        for (String[] ask : asked) {
+            String reply = MinutesRecipes.answer(level, ask[0]);
+            LOGGER.info("  mm {} -> {}", ask[0], reply);
+            boolean right = reply != null;
+            for (int i = 1; right && i < ask.length; i++) {
+                right = reply.contains(ask[i]);
+            }
+            report("Miss Minutes knows: " + ask[0], right);
+        }
+        String[] others = {"how do i get diamonds", "how do i get netherite", "how do i beat the wither", "how do i make friends",
+                "how do i make it", "do you like to craft", "i made a netherite sword", "where do i find netherite",
+                "how do i make a portal look cooler", "what do i need to beat the ender dragon"};
+        for (String other : others) {
+            String reply = MinutesRecipes.answer(level, other);
+            if (reply != null) {
+                LOGGER.info("  mm {} -> {}", other, reply);
+            }
+            report("not a recipe question: " + other, reply == null);
+        }
+    }
+
     private static boolean contains(String question, String expected) {
         String fact = com.tvatech.ai.MinutesPersona.factFor(question);
         return fact != null && fact.contains(expected);
@@ -394,6 +434,14 @@ public final class TvaSelfTest {
         }
         report("a time door can be opened", opened);
         report("the time door stands straight ahead, even in tall grass", ahead);
+
+        TimedoorPortal.close(player, false);
+        ArrivalPortal.greet(player, level);
+        boolean waited = ArrivalPortal.isExpected(player);
+        for (int i = 0; i < 10; i++) {
+            TimedoorPortal.tick(server);
+        }
+        report("a portal greets a traveller on arrival", waited && !ArrivalPortal.isExpected(player));
 
         report("a time door never sends itself away", !TimedoorPortal.canBeSent(
                 new com.tvatech.entity.TvaPortalEntity(com.tvatech.ModContent.TVA_PORTAL.get(), level)));

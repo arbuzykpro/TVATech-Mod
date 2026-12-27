@@ -26,6 +26,9 @@ final class BrainFile {
     /** Rows handled together; a quarter of this is the length of every inner loop. */
     static final int TILE = 1024;
     static final int BLOCK = 32;
+    /** What bigger models use for their word list: 256 weights in 210 bytes. */
+    private static final int SIX_BIT = 14;
+    private static final int SIX_BIT_BYTES = 210;
     /** Comfortably more than the word list at the start of a model takes. */
     private static final int HEADER_BYTES = 24 << 20;
 
@@ -131,7 +134,8 @@ final class BrainFile {
      */
     private static void matrix(DataOutputStream o, FileChannel in, int base, Tensor t) throws IOException {
         int blocks = t.cols() / BLOCK;
-        int rowBytes = blocks * (t.type() == 2 ? 18 : t.type() == 3 ? 20 : 34);
+        int rowBytes = t.type() == SIX_BIT ? t.cols() / 256 * SIX_BIT_BYTES
+                : blocks * (t.type() == 2 ? 18 : t.type() == 3 ? 20 : 34);
         byte[][] nibbles = new byte[TILE][t.cols()];
         float[][] scales = new float[TILE][blocks];
         float[][] lows = new float[TILE][blocks];
@@ -184,6 +188,10 @@ final class BrainFile {
     private static void row(ByteBuffer b, Tensor t, int row, byte[] nibbles, float[] scales,
                             float[] lows) throws IOException {
         int blocks = t.cols() / BLOCK;
+        if (t.type() == SIX_BIT) {
+            sixBitRow(b, t.cols(), row, nibbles, scales, lows);
+            return;
+        }
         for (int k = 0; k < blocks; k++) {
             int c = k * BLOCK;
             if (t.type() == 2) {
@@ -220,6 +228,38 @@ final class BrainFile {
                 }
             } else {
                 throw new IOException("unsupported weight format " + t.type());
+            }
+        }
+    }
+
+    /** Unpacks the six-bit weights and rounds each 32 of them to four bits. */
+    private static void sixBitRow(ByteBuffer b, int cols, int row, byte[] nibbles, float[] scales, float[] lows) {
+        float[] w = new float[256];
+        for (int s = 0; s < cols / 256; s++) {
+            int at = (row * (cols / 256) + s) * SIX_BIT_BYTES;
+            float scale = Float.float16ToFloat(b.getShort(at + 208));
+            for (int i = 0; i < 256; i++) {
+                int half = i / 128;
+                int part = i % 128 / 32;
+                int l = i % 32;
+                int low = b.get(at + half * 64 + part % 2 * 32 + l) >> (part / 2 * 4) & 15;
+                int high = b.get(at + 128 + half * 32 + l) >> (part * 2) & 3;
+                w[i] = scale * b.get(at + 192 + i / 16) * ((low | high << 4) - 32);
+            }
+            for (int k = 0; k < 256 / BLOCK; k++) {
+                float min = Float.MAX_VALUE;
+                float max = -Float.MAX_VALUE;
+                for (int i = k * BLOCK; i < (k + 1) * BLOCK; i++) {
+                    min = Math.min(min, w[i]);
+                    max = Math.max(max, w[i]);
+                }
+                float step = max > min ? (max - min) / 15.0F : 1.0F;
+                int block = s * (256 / BLOCK) + k;
+                scales[block] = step;
+                lows[block] = min + 8.0F * step;
+                for (int i = 0; i < BLOCK; i++) {
+                    nibbles[block * BLOCK + i] = (byte) Math.round((w[k * BLOCK + i] - min) / step);
+                }
             }
         }
     }

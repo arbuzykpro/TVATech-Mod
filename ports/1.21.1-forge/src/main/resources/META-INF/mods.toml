@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[52,)"
+license="MIT"
+issueTrackerURL="https://github.com/arbuzykpro/TVATech-Mod/issues"
+
+[[mods]]
+modId="tvatech"
+version="${version}"
+displayName="TVA Tech"
+description='''
+TVA Tech - Marvel's Loki (TVA) technology for Minecraft.
+
+Adds the TemPad, the Mobius Mobile, variant scanning, pruning,
+chrono-freeze, the time collar, Miss Minutes and the glowing
+Time Door blocks. Mind the reset button.
+'''
+logoFile="tvatech_logo.png"
+
+[[dependencies.tvatech]]
+    modId="forge"
+    mandatory=true
+    versionRange="[52,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.tvatech]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.1,1.22)"
+    ordering="NONE"
+    side="BOTH"

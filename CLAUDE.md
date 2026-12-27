@@ -31,10 +31,12 @@ All five share one `mod_version` and are released together.
 | 1.21.1 | NeoForge | `ports/1.21.1-neoforge` | 25 | `TVA_tech_1.21.1_neoforge-<v>.jar` |
 | 1.21.1 | Fabric | `ports/1.21.1-fabric` | 21 | `TVA_tech_1.21.1_fabric-<v>.jar` |
 | 1.21 | Fabric | `ports/1.21-fabric` | 21 | `TVA_tech_1.21_fabric-<v>.jar` |
+| 1.21.1 | Forge | `ports/1.21.1-forge` | 21 | `TVA_tech_1.21.1_forge-<v>.jar` |
+| 1.20.1 | Forge | `ports/1.20.1-forge` | 21 + a Java 17 | `TVA_tech_1.20.1_forge-<v>.jar` |
 
-`ports/1.20.1-fabric` is a frozen private port: leave it alone. The 1.20.1, 1.21 and 1.21.1 Forge folders have no code.
+`ports/1.20.1-fabric` is a frozen private port: leave it alone. The 1.21 Forge folder has no code.
 
-A change normally goes into all five. `Tools/sync-ports.ps1` copies 26.3 Forge to 26.3 Fabric and
+A change normally goes into all seven. `Tools/sync-ports.ps1` copies 26.3 Forge to 26.3 Fabric and
 1.21.1 Fabric to 1.21 Fabric (try `-DryRun` first). It lists loader-specific files that need a manual merge.
 1.21.1 NeoForge is always ported by hand.
 
@@ -92,6 +94,8 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 - Pruned players must return to their respawn point.
 - Miss Minutes must reply *after* the player's message (`system/ReplyQueue.java`).
 - Her AI is optional: download only after the player agrees, and it must stay usable on weak PCs.
+- She once answered "how do i craft a netherite sword" with a fixed note about ancient debris. Crafting questions now go to the real recipes
+  (`MinutesRecipes`, with `RecipeLook` per Minecraft version) before the notes in `MinutesPersona`.
 
 ## Known gaps
 
@@ -104,3 +108,6 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 ## Status
 
 4.1.1 is the latest version. All five files were uploaded to CurseForge **(from chat)**.
+- Arrival portals (4.2.0): `system/ArrivalPortal`, identical in every target. It opens in view of the traveller, waits for a landing, and is only a sight. Call `greet` after moving a player.
+- On 1.20.1 and 1.21.x vanilla only opens the book screen for `minecraft:written_book`, so `TvaManualItem` opens it itself through `TvaClient.openBook`.
+- 1.20.1 Forge differs most: no data components (`TvaData` uses item tags), `Stored` for saved data, `SimpleChannel`, a fall event instead of the fall damage attribute, plural data folders.

@@ -251,6 +251,7 @@ public final class TemPadMenu {
         data.putString(KEY_RETURN_DIM,
                 player.level().dimension().identifier().toString());
 
+        ServerLevel from = (ServerLevel) player.level();
         TvaVault.ensureBuilt(target, new BlockPos(0, TvaVault.FLOOR_Y, 0));
 
         // Stand on the landing out in front of the gate, looking at it.
@@ -262,9 +263,7 @@ public final class TemPadMenu {
         target.playSound(null, arrival,
                 net.minecraft.sounds.SoundEvents.PORTAL_TRAVEL,
                 net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.5F);
-        target.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL,
-                arrival.getX() + 0.5, arrival.getY() + 1.0, arrival.getZ() + 0.5,
-                120, 1.2, 1.6, 1.2, 0.05);
+        ArrivalPortal.greet(player, from);
 
         TimeTravel.log(player, "Went past the first hour - to the End of Time");
         TvaFeedback.actionBar(player, TvaMessages.arrivedTva());
@@ -288,12 +287,14 @@ public final class TemPadMenu {
                 data.getInt(KEY_RETURN_Y).orElse(64),
                 data.getInt(KEY_RETURN_Z).orElse(0));
         BlockPos safe = TimeTravel.nearestSafe(home, back);
+        ServerLevel from = (ServerLevel) player.level();
         player.teleportTo(home,
                 safe.getX() + 0.5, safe.getY(), safe.getZ() + 0.5,
                 java.util.Set.of(), player.getYRot(), player.getXRot(), true);
 
         home.playSound(null, safe, net.minecraft.sounds.SoundEvents.PORTAL_TRAVEL,
                 net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.6F);
+        ArrivalPortal.greet(player, from);
         TimeTravel.log(player, "Came back out of the End of Time");
         TvaFeedback.actionBar(player, TvaMessages.returnedFromTva());
     }

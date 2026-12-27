@@ -6,7 +6,6 @@ import com.tvatech.ai.MinutesPersona;
 import com.tvatech.network.TvaNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
@@ -41,12 +40,43 @@ public final class MinutesBrain {
 
     private MinutesBrain() {}
 
-    private static final URI MODEL = URI.create("https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/"
-            + "41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_0.gguf");
-    private static final String MODEL_SHA256 = "c8cd5f37dd1235fb010c45316d4ff8af875e1a4e0ff368b4bf6cacb9053d4919";
-    private static final long MODEL_BYTES = 352_972_352L;
-    /** The download and the prepared copy exist side by side for a moment. */
-    private static final long DISK_NEEDED = 750L << 20;
+    /** The models she can think with. Each is pinned to one exact file. */
+    private enum Model {
+        SMART("Smart", "miss-minutes-smart", 937_535_744L, 2_000L << 20,
+                "bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/"
+                        + "Qwen2.5-1.5B-Instruct-Q4_0.gguf",
+                "a5ab77ebbd1d6d70250ff415339935bebac619b7acc508f71545f08231369dc1"),
+        SMALL("Small", "miss-minutes", 352_972_352L, 750L << 20,
+                "bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/"
+                        + "Qwen2.5-0.5B-Instruct-Q4_0.gguf",
+                "c8cd5f37dd1235fb010c45316d4ff8af875e1a4e0ff368b4bf6cacb9053d4919");
+
+        final String label;
+        final String file;
+        final long bytes;
+        /** The download and the prepared copy exist side by side for a moment. */
+        final long diskNeeded;
+        final URI address;
+        final String sha256;
+
+        Model(String label, String file, long bytes, long diskNeeded, String address, String sha256) {
+            this.label = label;
+            this.file = file;
+            this.bytes = bytes;
+            this.diskNeeded = diskNeeded;
+            this.address = URI.create("https://huggingface.co/" + address);
+            this.sha256 = sha256;
+        }
+
+        Model other() {
+            return this == SMART ? SMALL : SMART;
+        }
+
+        long megabytes() {
+            return Math.round(bytes / 1e6);
+        }
+    }
+
     private static final long HEAP_NEEDED = 160L << 20;
 
     private static final int MAX_TOKENS = 56;
@@ -121,19 +151,18 @@ public final class MinutesBrain {
             }
             String said = reply;
             Minecraft.getInstance().execute(() -> answer(id, said));
+            tidyMemory(id);
         });
     }
 
     private static String reply(int id, String message) {
         lastUsed = System.nanoTime();
         long deadline = lastUsed + TimeUnit.SECONDS.toNanos(ANSWER_SECONDS);
-        if (MEMORY.size() >= MEMORY_FULL) {
-            MEMORY.subList(0, MEMORY.size() - MEMORY_KEPT).clear();
-        }
         MEMORY.add(new Brain.Line("user", message));
         List<Brain.Line> chat = new ArrayList<>(MinutesPersona.opening());
         chat.addAll(MEMORY);
         String reply = brain.reply(chat, MAX_TOKENS, TEMPERATURE, new Random(), deadline, () -> current != id);
+        TVATech.LOG.info("TVA: Miss Minutes thought for {} s", (System.nanoTime() - lastUsed) / 1_000_000_000L);
         lastUsed = System.nanoTime();
         if (reply == null || reply.isBlank()) {
             MEMORY.clear();
@@ -143,6 +172,22 @@ public final class MinutesBrain {
         reply = reply.length() > 300 ? reply.substring(0, 300) : reply;
         MEMORY.add(new Brain.Line("assistant", reply));
         return reply;
+    }
+
+    /** Forgets the oldest lines and re-reads the rest now, while nobody is waiting for her. */
+    private static void tidyMemory(int id) {
+        if (brain == null || MEMORY.size() < MEMORY_FULL) {
+            return;
+        }
+        MEMORY.subList(0, MEMORY.size() - MEMORY_KEPT).clear();
+        List<Brain.Line> chat = new ArrayList<>(MinutesPersona.opening());
+        chat.addAll(MEMORY);
+        try {
+            brain.warmUp(chat, () -> current != id);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            TVATech.LOG.warn("TVA: Miss Minutes could not tidy her memory", e);
+            unload();
+        }
     }
 
     private static void answer(int id, String reply) {
@@ -159,12 +204,33 @@ public final class MinutesBrain {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("tvatech");
     }
 
-    private static Path weights() {
-        return folder().resolve("miss-minutes.brain");
+    private static Path weights(Model model) {
+        return folder().resolve(model.file + ".brain");
     }
 
-    private static Path opening() {
-        return folder().resolve("miss-minutes.opening");
+    private static Path opening(Model model) {
+        return folder().resolve(model.file + ".opening");
+    }
+
+    private static Path choice() {
+        return folder().resolve("miss-minutes.choice");
+    }
+
+    private static boolean installed(Model model) {
+        return Files.exists(weights(model));
+    }
+
+    /** The brain in use; null when she has none. */
+    private static Model chosen() {
+        Model wanted = Model.SMALL;
+        try {
+            if (Files.exists(choice()) && Files.readString(choice()).strip().equals(Model.SMART.name())) {
+                wanted = Model.SMART;
+            }
+        } catch (IOException e) {
+            TVATech.LOG.warn("TVA: could not read which brain was chosen", e);
+        }
+        return installed(wanted) ? wanted : installed(wanted.other()) ? wanted.other() : null;
     }
 
     private static Path off() {
@@ -172,13 +238,17 @@ public final class MinutesBrain {
     }
 
     private static boolean ready() {
-        return !downloading && Files.exists(weights()) && !Files.exists(off());
+        return !downloading && chosen() != null && !Files.exists(off());
     }
 
     private static boolean load() {
         lastUsed = System.nanoTime();
         if (brain != null) {
             return true;
+        }
+        Model model = chosen();
+        if (model == null) {
+            return false;
         }
         Runtime runtime = Runtime.getRuntime();
         if (runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory()) < HEAP_NEEDED) {
@@ -190,13 +260,18 @@ public final class MinutesBrain {
             }
         }
         try {
-            brain = Brain.open(weights(), Runtime.getRuntime().availableProcessors() >= 4 ? 2 : 1);
+            brain = Brain.open(weights(model), Runtime.getRuntime().availableProcessors() >= 4 ? 2 : 1);
             List<Brain.Line> start = MinutesPersona.opening();
-            if (!Files.exists(opening()) || !brain.restore(opening(), start)) {
+            if (!Files.exists(opening(model)) || !brain.restore(opening(model), start)) {
                 brain.warmUp(start, () -> false);
-                brain.save(opening());
+                brain.save(opening(model));
+            } else {
+                // A first thought nobody hears: it pulls the weights off the disk and gets the maths up to speed.
+                List<Brain.Line> stretch = new ArrayList<>(start);
+                stretch.add(new Brain.Line("user", "Good morning, Miss Minutes! Did you sleep well?"));
+                brain.warmUp(stretch, () -> false);
             }
-            TVATech.LOG.info("TVA: Miss Minutes' brain is awake");
+            TVATech.LOG.info("TVA: Miss Minutes' {} brain is awake", model.label.toLowerCase(java.util.Locale.ROOT));
             return true;
         } catch (IOException | RuntimeException | OutOfMemoryError e) {
             TVATech.LOG.warn("TVA: Miss Minutes' brain will not start", e);
@@ -220,51 +295,86 @@ public final class MinutesBrain {
     private static void setup() {
         if (downloading) {
             say("Her brain is still on its way, hang on.");
-        } else if (ready()) {
-            ask("Turn off Miss Minutes' brain?", "She goes back to her scripted lines. Turn it on again any time with "
-                    + "'mm brain'. To free the disk space, delete the 'tvatech' folder in your game folder.",
-                    "Turn off", "Keep it on", () -> {
-                        try {
-                            Files.createFile(off());
-                            WORKER.execute(MinutesBrain::unload);
-                            say("Brain off. She is back on her script.");
-                        } catch (IOException e) {
-                            say("Could not turn it off: " + e.getMessage());
-                        }
-                    });
-        } else if (Files.exists(weights())) {
-            try {
-                Files.deleteIfExists(off());
-                WORKER.execute(MinutesBrain::load);
-                say("Brain on! Say something to her.");
-            } catch (IOException e) {
-                say("Could not turn it on: " + e.getMessage());
+            return;
+        }
+        Model model = chosen();
+        List<BrainScreen.Choice> choices = new ArrayList<>();
+        if (model == null) {
+            for (Model each : Model.values()) {
+                choices.add(new BrainScreen.Choice(each.label + " brain (" + each.megabytes() + " MB download)",
+                        () -> download(each)));
             }
-        } else {
-            ask("Give Miss Minutes a real brain?", "This downloads a small open AI model once (353 MB, Qwen2.5 0.5B from "
-                    + "huggingface.co). After that she thinks on your own computer, not in the cloud, and "
-                    + "needs no graphics card. Being tiny, she can get things wrong.",
-                    "Download 353 MB", "No thanks", MinutesBrain::download);
+            choices.add(new BrainScreen.Choice("No thanks", () -> {}));
+            TvaClient.show(new BrainScreen("Give Miss Minutes a real brain?", "This downloads an open AI model once "
+                    + "(Qwen2.5 from huggingface.co). After that she thinks on your own computer, not in the cloud, "
+                    + "and needs no graphics card.\n\nSmart: better at chatting, but slower. Wants a decent PC with about "
+                    + "2 GB of memory to spare.\nSmall: quick and light, for weak PCs, but easily confused.", choices));
+            return;
+        }
+        boolean on = !Files.exists(off());
+        Model other = model.other();
+        choices.add(new BrainScreen.Choice(installed(other) ? "Switch to the " + other.label + " brain"
+                : other.label + " brain (" + other.megabytes() + " MB download)",
+                () -> {
+                    if (installed(other)) {
+                        use(other);
+                    } else {
+                        download(other);
+                    }
+                }));
+        choices.add(on ? new BrainScreen.Choice("Turn her brain off", MinutesBrain::turnOff)
+                : new BrainScreen.Choice("Turn the " + model.label + " brain on", () -> use(model)));
+        choices.add(new BrainScreen.Choice("Leave it as it is", () -> {}));
+        TvaClient.show(new BrainScreen("Miss Minutes' brain", (on ? "She is using her " + model.label + " brain."
+                : "Her " + model.label + " brain is off, so she uses her scripted lines.")
+                + "\n\nSmart is better at chatting but slower, and wants about 2 GB of memory to spare. Small is quick and "
+                + "light, for weak PCs.\n\nTo free the disk space, delete the 'tvatech' folder in your game folder.",
+                choices));
+    }
+
+    private static void turnOff() {
+        try {
+            Files.createFile(off());
+            WORKER.execute(MinutesBrain::unload);
+            say("Brain off. She is back on her script.");
+        } catch (IOException e) {
+            say("Could not turn it off: " + e.getMessage());
         }
     }
 
-    private static void ask(String title, String text, String yes, String no, Runnable then) {
-        TvaClient.show(new ConfirmScreen(agreed -> {
-            TvaClient.show(null);
-            if (agreed) {
-                then.run();
-            }
-        }, Component.literal(title), Component.literal(text), Component.literal(yes), Component.literal(no)));
+    private static void use(Model model) {
+        try {
+            choose(model);
+            WORKER.execute(MinutesBrain::reload);
+            say(model.label + " brain on! Say something to her.");
+        } catch (IOException e) {
+            say("Could not turn it on: " + e.getMessage());
+        }
     }
 
-    private static void download() {
+    private static void choose(Model model) throws IOException {
+        Files.writeString(choice(), model.name());
+        Files.deleteIfExists(off());
+    }
+
+    private static void reload() {
+        unload();
+        load();
+    }
+
+    private static void download(Model model) {
         downloading = true;
         Thread thread = new Thread(() -> {
             try {
-                install();
+                install(model);
+                choose(model);
                 downloading = false;
-                WORKER.execute(MinutesBrain::load);
-                say("Done! Miss Minutes can think now. Say 'mm' and anything you like.");
+                progress("Waking her up...");
+                WORKER.execute(() -> {
+                    reload();
+                    say(brain != null ? "Done! Miss Minutes can think now. Say 'mm' and anything you like."
+                            : "Her brain is here, but there is not enough free memory to wake it.");
+                });
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (IOException | RuntimeException | OutOfMemoryError e) {
@@ -278,35 +388,35 @@ public final class MinutesBrain {
         thread.start();
     }
 
-    private static void install() throws IOException, InterruptedException {
+    private static void install(Model model) throws IOException, InterruptedException {
         Files.createDirectories(folder());
-        Path file = folder().resolve("model.gguf.part");
-        if (Files.getFileStore(folder()).getUsableSpace() < DISK_NEEDED) {
-            throw new IOException("she needs 750 MB of free disk space");
+        Path file = folder().resolve(model.file + ".gguf.part");
+        if (Files.getFileStore(folder()).getUsableSpace() < model.diskNeeded) {
+            throw new IOException("she needs " + (model.diskNeeded >> 20) + " MB of free disk space");
         }
         long have = Files.exists(file) ? Files.size(file) : 0;
-        if (have > MODEL_BYTES) {
+        if (have > model.bytes) {
             Files.delete(file);
             have = 0;
         }
-        if (have < MODEL_BYTES) {
-            fetch(file, have);
+        if (have < model.bytes) {
+            fetch(model, file, have);
         }
         progress("Checking the download...");
-        if (!MODEL_SHA256.equals(sha256(file))) {
+        if (!model.sha256.equals(sha256(file))) {
             Files.delete(file);
             throw new IOException("the download was damaged");
         }
         progress("Preparing her brain...");
-        Files.deleteIfExists(opening());
-        Brain.convert(file, weights());
+        Files.deleteIfExists(opening(model));
+        Brain.convert(file, weights(model));
         Files.delete(file);
     }
 
-    private static void fetch(Path file, long have) throws IOException, InterruptedException {
+    private static void fetch(Model model, Path file, long have) throws IOException, InterruptedException {
         HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
                 .connectTimeout(Duration.ofSeconds(20)).build();
-        HttpRequest.Builder request = HttpRequest.newBuilder(MODEL);
+        HttpRequest.Builder request = HttpRequest.newBuilder(model.address);
         if (have > 0) {
             request.header("Range", "bytes=" + have + "-");
         }
@@ -323,18 +433,18 @@ public final class MinutesBrain {
                 long shown = 0;
                 for (int n = in.read(buffer); n >= 0; n = in.read(buffer)) {
                     done += n;
-                    if (done > MODEL_BYTES) {
+                    if (done > model.bytes) {
                         throw new IOException("the download is not the file it should be");
                     }
                     out.write(buffer, 0, n);
                     if (System.nanoTime() - shown > 500_000_000L) {
                         shown = System.nanoTime();
-                        progress("Downloading Miss Minutes' brain: " + done * 100 / MODEL_BYTES + "%");
+                        progress("Downloading Miss Minutes' brain: " + done * 100 / model.bytes + "%");
                     }
                 }
             }
         }
-        if (Files.size(file) != MODEL_BYTES) {
+        if (Files.size(file) != model.bytes) {
             throw new IOException("the connection dropped");
         }
     }

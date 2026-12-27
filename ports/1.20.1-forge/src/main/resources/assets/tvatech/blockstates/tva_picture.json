@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "art=0": { "model": "tvatech:block/tva_picture_0" },
+    "art=1": { "model": "tvatech:block/tva_picture_1" },
+    "art=2": { "model": "tvatech:block/tva_picture_2" },
+    "art=3": { "model": "tvatech:block/tva_picture_3" },
+    "art=4": { "model": "tvatech:block/tva_picture_4" },
+    "art=5": { "model": "tvatech:block/tva_picture_5" }
+  }
+}

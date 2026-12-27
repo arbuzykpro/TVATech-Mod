@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": {
+      "item": "tvatech:chronovium_ingot"
+    },
+    "B": {
+      "item": "tvatech:chrono_battery"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "C",
+    "B",
+    "S"
+  ],
+  "result": {
+    "item": "tvatech:time_stick",
+    "count": 1
+  }
+}

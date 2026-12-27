@@ -89,8 +89,8 @@ public final class MinutesPersona {
         note("tva\\b|time variance", "The TVA is the Time Variance Authority. It looks after the timeline and prunes "
             + "branches."),
         note("diamonds?\\b", "Diamonds are most common deep down, near height -59."),
-        note("netherite|ancient debris", "Ancient debris is found in the Nether, best near height 15, and needs a diamond "
-            + "pickaxe."),
+        note("ancient debris|(?:find|get|mine|where)\\b.* netherite", "Ancient debris is found in the Nether, best near height 15, "
+            + "and needs a diamond pickaxe. Smelt it into scrap, then craft 4 scrap and 4 gold ingots into a netherite ingot."),
         note("amethyst", "Amethyst shards grow in geodes underground. Break only fully grown clusters."),
         note("nether\\b", "To reach the Nether, build a 4 by 5 obsidian frame and light it with flint and steel."),
         note("creepers?\\b", "Creepers sneak up and explode, and they are scared of cats."),

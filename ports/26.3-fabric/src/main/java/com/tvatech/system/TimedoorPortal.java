@@ -45,8 +45,8 @@ public final class TimedoorPortal {
     public static final int LIFETIME = 200;
 
     /** The portal's visible size, in blocks.*/
-    private static final float WIDTH = 1.4F;
-    private static final float HEIGHT = 2.4F;
+    static final float WIDTH = 1.4F;
+    static final float HEIGHT = 2.4F;
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     /** The latest test door of each player. */
@@ -219,6 +219,7 @@ public final class TimedoorPortal {
 
     /** Called once per server tick. */
     public static void tick(MinecraftServer server) {
+        ArrivalPortal.tick();
         if (SESSIONS.isEmpty()) {
             return;
         }
@@ -379,9 +380,8 @@ public final class TimedoorPortal {
                 arrival.getX() + 0.5, arrival.getY(), arrival.getZ() + 0.5);
 
         if (moved) {
-            target.sendParticles(ParticleTypes.PORTAL,
-                    arrival.getX() + 0.5, arrival.getY() + 1.0, arrival.getZ() + 0.5,
-                    24, 0.4, 0.8, 0.4, 0.08);
+            ArrivalPortal.open(target, Vec3.atBottomCenterOf(arrival), entity.getYRot(),
+                    TvaPortalStyle.of(session.player), false);
             target.playSound(null, arrival, SoundEvents.PORTAL_TRAVEL,
                     SoundSource.PLAYERS, 0.7F, 1.0F);
         }
@@ -518,5 +518,6 @@ public final class TimedoorPortal {
         }
         SESSIONS.clear();
         PREVIEWS.clear();
+        ArrivalPortal.clear();
     }
 }

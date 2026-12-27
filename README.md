@@ -9,7 +9,7 @@ TVA Tech is a Minecraft mod that brings the technology of Marvel's *Loki* series
 
 - **TemPad:** save places as marks and open a door to any of them, at the day and hour you choose.
 - **Portals:** animated doors with your own color, animation and speed.
-- **Miss Minutes:** start a chat message with `mm` to talk to her. `mm brain` adds an optional AI that runs on your own PC.
+- **Miss Minutes:** start a chat message with `mm` to talk to her. She knows every crafting recipe in your game. `mm brain` adds an optional AI that runs on your own PC (a smart one or a small one for weak PCs).
 - **Time sickness:** too many trips can make you slip through time, or turn you into noodles. Three water bottles cure it.
 - **More gadgets:** Mobius Mobile, Time Stick, Time Collar, Reset Charge, Variant Scanner, Arc Reactor.
 
@@ -22,6 +22,8 @@ TVA Tech is a Minecraft mod that brings the technology of Marvel's *Loki* series
 | 1.21.1 | NeoForge | `ports/1.21.1-neoforge` | 25 |
 | 1.21.1 | Fabric | `ports/1.21.1-fabric` | 21 |
 | 1.21 | Fabric | `ports/1.21-fabric` | 21 |
+| 1.21.1 | Forge | `ports/1.21.1-forge` | 21 |
+| 1.20.1 | Forge | `ports/1.20.1-forge` | 21, plus a Java 17 (see below) |
 
 The other folders in `ports` are old or unfinished and are not released.
 The Fabric versions need Fabric API. The server and every player need the same version of the mod.
@@ -30,6 +32,7 @@ The Fabric versions need Fabric API. The server and every player need the same v
 
 Use Windows, a folder path with only plain English letters, and set `JAVA_HOME` to the JDK in the table.
 
+- 1.20.1 and 1.21.1 Forge, from their folders: `gradlew build -x test`. 1.20.1 also needs a Java 17 that Gradle can find: add `-Porg.gradle.java.installations.paths=<path to Java 17>`.
 - 26.3 Forge, from the main folder: `powershell -ExecutionPolicy Bypass -File build.ps1 build`
 - Fabric, from its port folder: `.\gradlew.bat remapJar`
 - NeoForge, from its port folder: `.\gradlew.bat build -x test`

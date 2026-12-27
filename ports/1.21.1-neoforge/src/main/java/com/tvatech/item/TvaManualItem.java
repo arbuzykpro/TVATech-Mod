@@ -30,7 +30,10 @@ public class TvaManualItem extends WrittenBookItem {
         if (!held.has(DataComponents.WRITTEN_BOOK_CONTENT)) {
             held.set(DataComponents.WRITTEN_BOOK_CONTENT, TvaManual.content());
         }
-        // Vanilla opens the book screen from here.
+        // Vanilla only opens the book screen for its own written book.
+        if (level.isClientSide) {
+            com.tvatech.client.TvaClient.openBook(held);
+        }
         return super.use(level, player, hand);
     }
 }

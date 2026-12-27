@@ -1,0 +1,32 @@
+{
+  "parent": "tvatech:root",
+  "display": {
+    "icon": {
+      "item": "tvatech:tempad"
+    },
+    "title": {
+      "translate": "tvatech.advancement.tempad.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.tempad.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "tvatech:tempad"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

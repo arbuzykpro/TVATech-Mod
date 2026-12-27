@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": {
+      "item": "tvatech:chronovium_ingot"
+    },
+    "B": {
+      "item": "tvatech:chrono_battery"
+    }
+  },
+  "pattern": [
+    "CCC",
+    "CBC",
+    "CCC"
+  ],
+  "result": {
+    "item": "tvatech:reset_charge",
+    "count": 1
+  }
+}

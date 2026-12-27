@@ -379,7 +379,7 @@ public final class TvaEvents {
         player.teleportTo(level, (double) safe.getX() + 0.5, (double) safe.getY(), (double) safe.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), false);
         TimeTravel.log(player, "Returned from the void at " + TimeTravel.describe(level, safe));
         TvaFeedback.actionBar(player, TvaMessages.prunedRespawn());
-        level.sendParticles(ParticleTypes.PORTAL, (double) safe.getX() + 0.5, (double) safe.getY() + 1.0, (double) safe.getZ() + 0.5, 60, 0.6, 1.0, 0.6, 0.1);
+        com.tvatech.system.ArrivalPortal.greet(player, null);
         level.playSound(null, safe, SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.8F, 0.9F);
     }
     /**
