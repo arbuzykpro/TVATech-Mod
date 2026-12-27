@@ -307,6 +307,12 @@ public final class ModContent {
                     com.tvatech.entity.TvaPortalEntity.buildType()
                             .build(com.tvatech.entity.TvaPortalEntity.key("tva_portal"))));
 
+    /** Miss Minutes, the body. Only her agent can see her. */
+    public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.MinutesEntity>> MINUTES =
+            new Reg<>(Registry.register(BuiltInRegistries.ENTITY_TYPE, id("minutes"),
+                    com.tvatech.entity.MinutesEntity.buildType()
+                            .build(com.tvatech.entity.TvaPortalEntity.key("minutes"))));
+
     /** Stands in for a player who is being spaghettified. */
     public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.NoodleEntity>> NOODLE =
             new Reg<>(Registry.register(BuiltInRegistries.ENTITY_TYPE, id("noodle"),

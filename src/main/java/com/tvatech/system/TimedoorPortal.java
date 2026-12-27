@@ -15,7 +15,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.tvatech.ModContent;
@@ -98,6 +97,13 @@ public final class TimedoorPortal {
         final Destination destination;
         /** True when this doorway runs red: a time cell trap. */
         final boolean cell;
+
+        /** True once the owner has taken their own trip; the door stays up
+         * for anyone else who wants to follow through. */
+        boolean openerDeparted;
+        /** True when the owner logged out: the door outlives them until its
+         * lifetime runs out, so followers are not stranded mid-walk. */
+        boolean openerLost;
 
         int age;
         int closeAge;
@@ -224,19 +230,11 @@ public final class TimedoorPortal {
             return;
         }
         for (Session session : new ArrayList<>(SESSIONS.values())) {
-            ServerPlayer player = session.player;
-            if (!player.isAlive() || player.level() != session.origin) {
-                // Died or left the dimension: the door has nobody to hold it
-                // open. A disconnect is handled by the logout hook, because a
-                // disconnected player object is still perfectly alive.
-                remove(session);
-                continue;
-            }
-            step(session, player);
+            step(session);
         }
     }
 
-    private static void step(Session session, ServerPlayer player) {
+    private static void step(Session session) {
         session.age++;
         if (session.closing) {
             session.closeAge++;
@@ -250,18 +248,54 @@ public final class TimedoorPortal {
         sync(session);
         stepMobs(session);
 
-        if (inside(session, player)) {
-            // Taken. Shutter the doorway behind them and go.
-            session.closing = true;
-            session.closeAge = 0;
-            depart(session, player);
+        ServerPlayer opener = session.player;
+        boolean openerHere = !session.openerLost && opener != null && opener.isAlive()
+                && opener.level() == session.origin;
+
+        // Any other agent standing in the doorway takes the same trip. The
+        // door was already paid for and dialled by its owner, so following
+        // costs nothing - just step in.
+        for (ServerPlayer follower : session.origin.getEntitiesOfClass(ServerPlayer.class,
+                fieldArea(session), p -> p != opener && p.isAlive() && !p.isRemoved())) {
+            if (TemporalTravelFX.isTravelling(follower)) {
+                continue;
+            }
+            if (inside(session, follower)) {
+                departFollower(session, follower);
+            }
+        }
+
+        if (openerHere && !session.openerDeparted && !TemporalTravelFX.isTravelling(opener)
+                && inside(session, opener)) {
+            // The owner takes their own course. The door no longer shuts
+            // behind them: it stands until its lifetime runs out, so the
+            // rest of the crew can follow through the same doorway.
+            if (depart(session, opener)) {
+                session.openerDeparted = true;
+                session.age = session.entity.openTicks();   // a fresh window for whoever follows
+            } else {
+                // Refused (no charge, cooling down, ...): the gadget's
+                // feedback already said why. Shut the door as before.
+                session.closing = true;
+                session.closeAge = 0;
+            }
+            return;
+        }
+
+        if (!openerHere && !session.openerDeparted && !session.openerLost) {
+            // Died or left the dimension before ever going through: the door
+            // has nobody to hold it open. After a logout it stays up, so
+            // followers are not stranded.
+            remove(session);
             return;
         }
 
         if (session.age >= LIFETIME) {
             session.closing = true;
             session.closeAge = 0;
-            TvaFeedback.actionBar(player, TvaMessages.doorExpired());
+            if (openerHere) {
+                TvaFeedback.actionBar(opener, TvaMessages.doorExpired());
+            }
         }
     }
 
@@ -311,9 +345,9 @@ public final class TimedoorPortal {
      *
      * <p>Mobs, dropped items, minecarts - whatever wanders in moves to the
      * destination just as the owner would, minus the bookkeeping only a
-     * player can carry: no clock pinning, no timeline log. Players other
-     * than the owner walk through the doorway untouched; the trip stays
-     * keyed to the gadget's holder.</p>
+     * player can carry: no clock pinning, no timeline log. Other players
+     * take the trip too, with full bookkeeping, through {@link
+     * #departFollower} - the door is dialled once and anyone may follow.</p>
      */
     private static void stepMobs(Session session) {
         List<Entity> travellers = session.origin.getEntitiesOfClass(Entity.class,
@@ -403,7 +437,7 @@ public final class TimedoorPortal {
                 entity.getYRot(), entity.getXRot(), true);
     }
 
-    private static void depart(Session session, ServerPlayer player) {
+    private static boolean depart(Session session, ServerPlayer player) {
         Destination destination = session.destination;
 
         if (destination.cell()) {
@@ -411,6 +445,35 @@ public final class TimedoorPortal {
             // lifts them into the sky above the destination and lets them
             // fall without harm, again and again, until a TemPad takes them
             // out.
+            TimeCells.trap(player, destination);
+            return true;
+        }
+
+        if (destination.tva()) {
+            TemPadMenu.goToTva(player);
+            // The vault may not exist on this world: then nobody went anywhere.
+            return player.level() != session.origin;
+        }
+
+        if (destination.useTime()) {
+            // Put the clock where they asked for it, then go.
+            WorldTime.setTime(destination.level(), destination.day(), destination.hour());
+            TimeTravel.markExplicitClock(player);
+        }
+        return TimeTravel.hopTo(player, destination.level(), destination.pos());
+    }
+
+    /**
+     * Another player walked into someone else's door: they take the same
+     * trip, to the same dialled moment, without needing a gadget of their
+     * own. The door's owner already spent the charge and did the dialling -
+     * following is free.
+     */
+    private static void departFollower(Session session, ServerPlayer player) {
+        Destination destination = session.destination;
+
+        if (destination.cell()) {
+            // A red door takes whoever steps in, owner or not.
             TimeCells.trap(player, destination);
             return;
         }
@@ -420,18 +483,15 @@ public final class TimedoorPortal {
             return;
         }
 
-        ItemStack gadget = player.getMainHandItem();
-        if (!gadget.is(ModContent.TEMPAD.get())) {
-            gadget = player.getOffhandItem();
-        }
-
         if (destination.useTime()) {
-            // Put the clock where they asked for it, then go.
+            // The same dialled moment as the owner's course - not a fresh
+            // dice roll that would shove the world while they watch.
             WorldTime.setTime(destination.level(), destination.day(), destination.hour());
             TimeTravel.markExplicitClock(player);
         }
-        TimeTravel.setPin(gadget, destination.level(), destination.pos);
-        TimeTravel.hop(player, gadget);
+        ServerLevel arrival = destination.level() != null ? destination.level() : player.level();
+        TimeTravel.travel(player, arrival, destination.pos());
+        TimeTravel.onArrived(player, destination.pos());
     }
 
     // ------------------------------------------------------------------
@@ -457,6 +517,18 @@ public final class TimedoorPortal {
         Session session = SESSIONS.remove(playerId);
         if (session != null) {
             tearDown(session);
+        }
+    }
+
+    /**
+     * The door's owner logged out. The door itself stays up for the rest of
+     * its lifetime, so anyone already walking towards it can still follow -
+     * it just stops listening to its owner, who is no longer there.
+     */
+    public static void openerLeft(UUID playerId) {
+        Session session = SESSIONS.get(playerId);
+        if (session != null) {
+            session.openerLost = true;
         }
     }
 

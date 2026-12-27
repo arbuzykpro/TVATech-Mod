@@ -150,6 +150,15 @@ public final class TimeCollar {
     /** Called once per server tick: files collared creatures' positions. */
     public static void tick(MinecraftServer server) {
         now++;
+        if (now % 20 == 0) {
+            // A collar stays on through a logout, so pick its trail up again.
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                if (TvaData.collarPlacer(player) != null
+                        && COLLARED.putIfAbsent(player.getUUID(), (ServerLevel) player.level()) == null) {
+                    HISTORY.put(player.getUUID(), new ArrayDeque<>());
+                }
+            }
+        }
         if (COLLARED.isEmpty()) {
             return;
         }

@@ -167,7 +167,40 @@ public final class TimeTravel {
      * the player.</p>
      */
     public static boolean hop(ServerPlayer player, ItemStack gadget) {
-        boolean started = startHop(player, gadget);
+        return hop(player, gadget, null, null);
+    }
+
+    /**
+     * The trip a door was dialled for. Where it goes is up to the door, so it
+     * does not matter what the traveller holds by the time they walk in.
+     */
+    static boolean hopTo(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        ItemStack gadget = findTemPad(player);
+        if (!gadget.isEmpty()) {
+            setPin(gadget, level, pos);
+        }
+        return hop(player, gadget, level, pos);
+    }
+
+    /** The TemPad in hand, else any carried one, else an empty stack. */
+    private static ItemStack findTemPad(ServerPlayer player) {
+        if (player.getMainHandItem().is(ModContent.TEMPAD.get())) {
+            return player.getMainHandItem();
+        }
+        if (player.getOffhandItem().is(ModContent.TEMPAD.get())) {
+            return player.getOffhandItem();
+        }
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.is(ModContent.TEMPAD.get())) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean hop(ServerPlayer player, ItemStack gadget, ServerLevel level, BlockPos pos) {
+        boolean started = startHop(player, gadget, level, pos);
         if (!started) {
             // The menu sets the clock before asking for the jump, so a refused
             // jump has to drop that flag instead of leaving it set forever.
@@ -188,7 +221,8 @@ public final class TimeTravel {
         TvaData.setInt(gadget, KEY_LAST_HOP, Integer.MIN_VALUE / 2);
     }
 
-    private static boolean startHop(ServerPlayer player, ItemStack gadget) {
+    private static boolean startHop(ServerPlayer player, ItemStack gadget,
+                                    ServerLevel dialledLevel, BlockPos dialled) {
         if (!TvaConfig.allowTemporalHop) {
             TvaFeedback.actionBar(player, TvaMessages.travelDisabled());
             return false;
@@ -201,7 +235,7 @@ public final class TimeTravel {
 
         long now = player.serverLevel().getGameTime();
         long lastHop = TvaData.getLong(gadget, KEY_LAST_HOP, 0L);
-        if (TvaConfig.hopCooldownTicks > 0 && now - lastHop < TvaConfig.hopCooldownTicks) {
+        if (!gadget.isEmpty() && TvaConfig.hopCooldownTicks > 0 && now - lastHop < TvaConfig.hopCooldownTicks) {
             long remaining = TvaConfig.hopCooldownTicks - (now - lastHop);
             TvaFeedback.actionBar(player, TvaMessages.cooldown(remaining));
             return false;
@@ -216,7 +250,10 @@ public final class TimeTravel {
         ServerLevel target = from;
         BlockPos destination;
 
-        if (hasPin(gadget)) {
+        if (dialled != null) {
+            target = dialledLevel;
+            destination = nearestSafe(target, dialled);
+        } else if (hasPin(gadget)) {
             String pinnedDim = pinDimension(gadget);
             if (!pinnedDim.equals(from.dimension().location().toString())) {
                 target = resolveLevel(from, pinnedDim);
@@ -244,7 +281,9 @@ public final class TimeTravel {
             TvaFeedback.actionBar(player, TvaMessages.outOfCharge());
             return false;
         }
-        TvaData.setInt(gadget, KEY_LAST_HOP, (int) now);
+        if (!gadget.isEmpty()) {
+            TvaData.setInt(gadget, KEY_LAST_HOP, (int) now);
+        }
         // Every real jump leaves temporal residue, however short the hop.
         TimeGlitch.noteUse(player, player.blockPosition(), destination, TvaConfig.timeShiftHours);
 

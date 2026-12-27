@@ -49,6 +49,12 @@ public final class TvaNetwork {
         return channel != null;
     }
 
+    /** Runs a message on the game thread, and tells Forge it was taken so it is not offered twice. */
+    private static void handle(net.minecraftforge.event.network.CustomPayloadEvent.Context context, Runnable work) {
+        context.enqueueWork(work);
+        context.setPacketHandled(true);
+    }
+
     private static SimpleChannel build() {
         var channel = ChannelBuilder
                 .named(ResourceLocation.fromNamespaceAndPath(TVATech.MODID, "main"))
@@ -57,43 +63,43 @@ public final class TvaNetwork {
 
         channel.play(protocol -> protocol
                 .clientbound(flow -> flow.add(OpenMobilePayload.class, OpenMobilePayload.CODEC,
-                        (message, context) -> context.enqueueWork(() ->
+                        (message, context) -> handle(context, () ->
                                 com.tvatech.client.TvaClient.openMobile(message))))
                 .clientbound(flow -> flow.add(OpenTemPadMenuPayload.class, OpenTemPadMenuPayload.CODEC,
-                        (message, context) -> context.enqueueWork(() ->
+                        (message, context) -> handle(context, () ->
                                 com.tvatech.client.TvaClient.openTempadMenu(message))))
                 .clientbound(flow -> flow.add(MinutesPayload.class, MinutesPayload.CODEC,
-                        (message, context) -> context.enqueueWork(() ->
+                        (message, context) -> handle(context, () ->
                                 com.tvatech.client.TvaClient.minutesSay(message))))
                 .clientbound(flow -> flow.add(OpenResetChargeMenuPayload.class, OpenResetChargeMenuPayload.CODEC,
-                        (message, context) -> context.enqueueWork(() ->
+                        (message, context) -> handle(context, () ->
                                 com.tvatech.client.TvaClient.openResetChargeMenu(message))))
                 .clientbound(flow -> flow.add(MinutesThinkPayload.class, MinutesThinkPayload.CODEC,
-                        (message, context) -> context.enqueueWork(() ->
+                        (message, context) -> handle(context, () ->
                                 com.tvatech.client.MinutesBrain.handle(message))))
                 .serverbound(flow -> flow.add(MinutesThoughtPayload.class, MinutesThoughtPayload.CODEC,
-                        (message, context) -> context.enqueueWork(() -> {
+                        (message, context) -> handle(context, () -> {
                             var sender = context.getSender();
                             if (sender != null) {
                                 com.tvatech.system.MinutesAI.onThought(sender, message);
                             }
                         })))
                 .serverbound(flow -> flow.add(MobileActionPayload.class, MobileActionPayload.CODEC,
-                        (message, context) -> context.enqueueWork(() -> {
+                        (message, context) -> handle(context, () -> {
                             var sender = context.getSender();
                             if (sender != null) {
                                 com.tvatech.system.MobileAbilities.handleAction(sender, message.action());
                             }
                         })))
                 .serverbound(flow -> flow.add(TemPadMenuActionPayload.class, TemPadMenuActionPayload.CODEC,
-                        (message, context) -> context.enqueueWork(() -> {
+                        (message, context) -> handle(context, () -> {
                             var sender = context.getSender();
                             if (sender != null) {
                                 com.tvatech.system.TemPadMenu.handle(sender, message);
                             }
                         })))
                 .serverbound(flow -> flow.add(ResetChargePayload.class, ResetChargePayload.CODEC,
-                        (message, context) -> context.enqueueWork(() -> {
+                        (message, context) -> handle(context, () -> {
                             var sender = context.getSender();
                             if (sender != null) {
                                 com.tvatech.system.ResetCharges.handleConfigure(sender, message);

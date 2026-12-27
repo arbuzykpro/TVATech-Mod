@@ -101,7 +101,14 @@ public final class MinutesAI {
         level.playSound(null, player.blockPosition(), SoundEvents.BELL_RESONATE,
                 SoundSource.PLAYERS, 0.5F, 1.8F);
         burst(player, 26);
-        // Her body: a real floating clock, visible only to her summoner.
+        project(player, s);
+        speak(player, summonLine(gadgetKind, player));
+        send(player, TvaNetwork.THINK_WAKE, "");
+    }
+
+    /** Her body: a real floating clock, visible only to her summoner. */
+    private static void project(ServerPlayer player, Session s) {
+        ServerLevel level = player.serverLevel();
         double[] h = hoverPos(player, s);
         MinutesEntity body = new MinutesEntity(
                 com.tvatech.ModContent.MINUTES.get(), level);
@@ -110,8 +117,6 @@ public final class MinutesAI {
         body.setOwner(player.getUUID());
         level.addFreshEntity(body);
         s.body = body;
-        speak(player, summonLine(gadgetKind, player));
-        send(player, TvaNetwork.THINK_WAKE, "");
     }
 
     private static void dismiss(ServerPlayer player, Session s) {
@@ -194,12 +199,9 @@ public final class MinutesAI {
                 continue;
             }
             s.phase++;
-            // If her body is gone (dimension hop gone wrong, /kill, whatever),
-            // the session quietly retires; the next chat re-summons her.
+            // Her body does not survive a dimension change or an unloaded chunk.
             if (s.body == null || !s.body.isAlive()) {
-                s.body = null;
-                s.active = false;
-                continue;
+                project(player, s);
             }
             if (s.askedId != 0 && now > s.askedUntil) {
                 s.askedId = 0;

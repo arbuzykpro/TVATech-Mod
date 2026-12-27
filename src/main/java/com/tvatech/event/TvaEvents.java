@@ -109,8 +109,8 @@ public final class TvaEvents {
             ChronoFreeze.releaseAllLockedBy(event.getEntity());
             com.tvatech.system.MinutesAI.clear(event.getEntity().getUUID());
             com.tvatech.system.TemporalTravelFX.cancel(event.getEntity().getUUID());
-            // Nor may a doorway: it holds blocks in the world.
-            com.tvatech.system.TimedoorPortal.close(event.getEntity().getUUID());
+            // Their door stays up for whoever is following.
+            com.tvatech.system.TimedoorPortal.openerLeft(event.getEntity().getUUID());
             // Nor may Miss Minutes on a mid-orientation exit.
             com.tvatech.system.MissMinutes.clear(event.getEntity().getUUID());
         });

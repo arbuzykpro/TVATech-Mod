@@ -58,6 +58,9 @@ public final class TimeCells {
 
     private static final Map<UUID, Trap> VICTIMS = new HashMap<>();
 
+    /** Freed in mid-air: the cell still breaks their fall, once. */
+    private static final Map<UUID, Trap> LANDING = new HashMap<>();
+
     // ------------------------------------------------------------------
     // Taking someone
     // ------------------------------------------------------------------
@@ -117,12 +120,18 @@ public final class TimeCells {
 
     /** Called once per server tick: the clock runs hot and prisoners drop. */
     public static void tick(MinecraftServer server) {
-        if (VICTIMS.isEmpty()) {
-            return;
-        }
-        // 20x faster: the natural tick still moves the clock by one, so the
-        // boost is the remaining nineteen.
-        WorldTime.fastForward(server.overworld(), TIME_BOOST - 1);
+        LANDING.entrySet().removeIf(line -> {
+            Entity freed = line.getValue().level().getEntity(line.getKey());
+            // The ground flag can come a tick before the fall damage does, so
+            // wait for the fall to be settled as well.
+            if (freed != null && !freed.isRemoved() && !freed.isInWater()
+                    && (!freed.onGround() || freed.fallDistance > 0)) {
+                return false;
+            }
+            allowFallDamage(freed);
+            return true;
+        });
+        boolean holding = false;
 
         for (Map.Entry<UUID, Trap> line : new ArrayList<>(VICTIMS.entrySet())) {
             Trap trap = line.getValue();
@@ -131,11 +140,18 @@ public final class TimeCells {
                 // Offline or out of tracking: the cell keeps the reservation.
                 continue;
             }
+            holding = true;
             suppressFallDamage(victim);
             boolean grounded = victim.onGround() || victim.isInWater();
             if (grounded) {
                 launch(victim, trap.level(), trap.anchor());
             }
+        }
+        if (holding) {
+            // 20x faster: the natural tick still moves the clock by one, so
+            // the boost is the remaining nineteen. An absent prisoner does not
+            // rush everybody else's day.
+            WorldTime.fastForward(server.overworld(), TIME_BOOST - 1);
         }
     }
 
@@ -149,10 +165,12 @@ public final class TimeCells {
      */
     public static void release(UUID who) {
         Trap trap = VICTIMS.remove(who);
-        if (trap == null) {
-            return;
+        if (trap != null) {
+            LANDING.put(who, trap);
         }
-        Entity entity = trap.level().getEntity(who);
+    }
+
+    private static void allowFallDamage(Entity entity) {
         if (entity instanceof LivingEntity living) {
             AttributeInstance attr = living.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER);
             if (attr != null && attr.hasModifier(CELL_KEY)) {

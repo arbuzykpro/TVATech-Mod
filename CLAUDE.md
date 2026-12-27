@@ -99,10 +99,11 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 
 ## Known gaps
 
-- 26.3 Fabric and 1.21 Fabric get built but were not run in the game, up to 4.1.1.
+- 26.3 Fabric cannot use `runClient` (mapping mismatch), but the packaged jar runs in a real Fabric 26.3 game. It needs `-XX:StackShadowPages=32`, or the game can crash without a word.
 - Not tested: a real multiplayer server, shaders, big modpacks.
-- 26.3 Forge `mods.toml` still has `YourNameHere` as author.
-- 26.3 has no 3D Miss Minutes model.
+- Doors move people with `TimeTravel.hopTo`, never `hop`: `hop` reads the item in hand.
+- `onGround` turns true one tick before the fall damage. Check `fallDistance` too before ending fall protection.
+- Test multiplayer with two real clients. Doors, collars, cells and Miss Minutes all had bugs a single player never sees.
 - Building on Linux or in a cloud session has not been tried.
 
 ## Status

@@ -199,9 +199,14 @@ public class MinutesEntity extends Entity {
             }
         }
 
-        if (!owner.level().equals(level())
-                || distanceToSqr(tx, ty, tz) > 64.0) {
-            // Crossed a dimension, or left her far behind: jump to their side.
+        if (!owner.level().equals(level())) {
+            // Changing dimension would make a copy of her that the session does
+            // not know. MinutesAI projects a new body next to the agent instead.
+            discard();
+            return;
+        }
+        if (distanceToSqr(tx, ty, tz) > 64.0) {
+            // Left her far behind: jump to their side.
             teleportTo(serverLevel, tx, ty, tz, Set.of(), owner.getYRot(), 0.0F);
         } else if (distanceToSqr(tx, ty, tz) > 0.0025) {
             // Glide: a fraction of the way every tick, so the client's own

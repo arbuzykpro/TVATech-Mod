@@ -21,6 +21,9 @@ public final class TvaClientInit implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
                 com.tvatech.ModContent.NOODLE.get(),
                 com.tvatech.client.NoodleRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+                com.tvatech.ModContent.MINUTES.get(),
+                com.tvatech.client.MinutesRenderer::new);
         TvaNetwork.initClient();
         ClientTickEvents.END_CLIENT_TICK.register(client -> TvaClient.debugOpenMenuIfRequested());
     }

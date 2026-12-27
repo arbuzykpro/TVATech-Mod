@@ -155,7 +155,7 @@ public final class TvaEvents {
 
     @SubscribeEvent
     public static void onLivingFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
-        if (TimeCells.isHeld(event.getEntity().getUUID())) {
+        if (TimeCells.breaksFall(event.getEntity().getUUID())) {
             event.setCanceled(true);
         }
     }

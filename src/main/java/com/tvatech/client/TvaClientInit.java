@@ -17,6 +17,7 @@ public final class TvaClientInit {
         EntityRenderersEvent.RegisterRenderers.BUS.addListener(event -> {
             event.registerEntityRenderer(ModContent.TVA_PORTAL.get(), TvaPortalRenderer::new);
             event.registerEntityRenderer(ModContent.NOODLE.get(), NoodleRenderer::new);
+            event.registerEntityRenderer(ModContent.MINUTES.get(), MinutesRenderer::new);
         });
     }
 }

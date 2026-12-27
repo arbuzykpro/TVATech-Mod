@@ -15,7 +15,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.tvatech.ModContent;
@@ -279,10 +278,10 @@ public final class TimedoorPortal {
             return;
         }
 
-        if (!openerHere && !session.openerDeparted) {
+        if (!openerHere && !session.openerDeparted && !session.openerLost) {
             // Died or left the dimension before ever going through: the door
-            // has nobody to hold it open. (A disconnect is marked in the
-            // logout hook rather than here, so followers are not stranded.)
+            // has nobody to hold it open. After a logout it stays up, so
+            // followers are not stranded.
             remove(session);
             return;
         }
@@ -452,18 +451,12 @@ public final class TimedoorPortal {
             return player.level() != session.origin;
         }
 
-        ItemStack gadget = player.getMainHandItem();
-        if (!gadget.is(ModContent.TEMPAD.get())) {
-            gadget = player.getOffhandItem();
-        }
-
         if (destination.useTime()) {
             // Put the clock where they asked for it, then go.
             WorldTime.setTime(destination.level(), destination.day(), destination.hour());
             TimeTravel.markExplicitClock(player);
         }
-        TimeTravel.setPin(gadget, destination.level(), destination.pos);
-        return TimeTravel.hop(player, gadget);
+        return TimeTravel.hopTo(player, destination.level(), destination.pos());
     }
 
     /**

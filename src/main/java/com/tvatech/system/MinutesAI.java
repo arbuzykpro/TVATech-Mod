@@ -5,8 +5,8 @@ import com.tvatech.ai.MinutesPersona;
 import com.tvatech.network.TvaNetwork;
 import com.tvatech.util.TvaData;
 import com.tvatech.util.TvaFeedback;
+import com.tvatech.entity.MinutesEntity;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -61,6 +61,8 @@ public final class MinutesAI {
         int phase;
         long lastIdleLine;
         long chatCooldownUntil;
+        /** Her projected body. */
+        MinutesEntity body;
         /** Last few [user, reply] pairs, for the LLM brain only. */
         final ArrayDeque<String[]> memory = new ArrayDeque<>();
         /** The question her brain on the player's computer is working on; 0 when none. */
@@ -79,12 +81,6 @@ public final class MinutesAI {
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(6))
             .build();
-
-    // Her two colours: TVA orange and face-white.
-    private static final DustParticleOptions ORANGE =
-            new DustParticleOptions(0xFFFF941A, 1.0F); // TVA orange
-    private static final DustParticleOptions WHITE =
-            new DustParticleOptions(0xFFFFF7E5, 0.6F); // face-white
 
     // ==================================================================
     // Summon / dismiss
@@ -107,8 +103,22 @@ public final class MinutesAI {
         level.playSound(null, player.blockPosition(), SoundEvents.BELL_RESONATE,
                 SoundSource.PLAYERS, 0.5F, 1.8F);
         burst(player, 26);
+        project(player, s);
         speak(player, summonLine(gadgetKind, player));
         send(player, TvaNetwork.THINK_WAKE, "");
+    }
+
+    /** Her body: a real floating clock, visible only to her summoner. */
+    private static void project(ServerPlayer player, Session s) {
+        ServerLevel level = player.level();
+        double[] h = hoverPos(player, s);
+        MinutesEntity body = new MinutesEntity(
+                com.tvatech.ModContent.MINUTES.get(), level);
+        body.setPos(h[0], h[1] - 0.45, h[2]);
+        body.setYRot(player.getYRot());
+        body.setOwner(player.getUUID());
+        level.addFreshEntity(body);
+        s.body = body;
     }
 
     private static void dismiss(ServerPlayer player, Session s) {
@@ -121,9 +131,13 @@ public final class MinutesAI {
         if (level == null) return;
         level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(),
                 SoundSource.PLAYERS, 0.8F, 0.7F);
-        level.sendParticles(ParticleTypes.CLOUD,
-                hoverPos(player, s)[0], hoverPos(player, s)[1], hoverPos(player, s)[2],
-                16, 0.25, 0.35, 0.25, 0.012);
+        if (s.body != null && s.body.isAlive()) {
+            level.sendParticles(ParticleTypes.CLOUD,
+                    s.body.getX(), s.body.getY() + 0.5, s.body.getZ(),
+                    16, 0.25, 0.35, 0.25, 0.012);
+            s.body.discard();
+        }
+        s.body = null;
         speak(player, pick(DISMISS_LINES));
     }
 
@@ -134,7 +148,30 @@ public final class MinutesAI {
     /** Anything still in flight must not outlive its agent. */
     public static void clear(UUID who) {
         REPLIES.drop(who);
-        SESSIONS.remove(who);
+        Session s = SESSIONS.remove(who);
+        if (s != null && s.body != null) {
+            s.body.discard();
+        }
+    }
+
+    public static void toggle(ServerPlayer player) {
+        toggle(player, KIND_TEMPAD);
+    }
+
+    /** Her agent right-clicked her: she waves and says something friendly. */
+    public static void onClicked(ServerPlayer player) {
+        Session s = session(player);
+        s.lastIdleLine = 0;
+        speak(player, idleLine(player));
+    }
+
+    /** Her body discarded itself (agent gone or dead). Retire the session. */
+    public static void onBodyGone(UUID owner) {
+        Session s = SESSIONS.get(owner);
+        if (s != null) {
+            s.body = null;
+            s.active = false;
+        }
     }
 
     // ==================================================================
@@ -165,8 +202,9 @@ public final class MinutesAI {
                 continue;
             }
             s.phase++;
-            if (server.getTickCount() % 2 == 0) {
-                drawProjection(player, s);
+            // Her body does not survive a dimension change or an unloaded chunk.
+            if (s.body == null || !s.body.isAlive()) {
+                project(player, s);
             }
             if (s.askedId != 0 && now > s.askedUntil) {
                 s.askedId = 0;
@@ -195,86 +233,6 @@ public final class MinutesAI {
                 player.getY() + 1.55 + bob,
                 player.getZ() + rightZ * side
         };
-    }
-
-    /**
-     * Her body, drawn in particles only her summoner can see: an orange clock
-     * face standing upright, facing you, with hour and minute hands that read
-     * the actual world time, two bright eyes, and a slow wave now and then.
-     */
-    private static void drawProjection(ServerPlayer player, Session s) {
-        ServerLevel level = player.level() instanceof ServerLevel lvl ? lvl : null;
-        if (level == null) return;
-        double[] h = hoverPos(player, s);
-        double hx = h[0], hy = h[1], hz = h[2];
-
-        // The plane she lives in: her "right" points along the line from you
-        // to her, so the face reads flat from where you stand.
-        double toPlayerX = player.getX() - hx;
-        double toPlayerZ = player.getZ() - hz;
-        double len = Math.sqrt(toPlayerX * toPlayerX + toPlayerZ * toPlayerZ);
-        if (len < 0.001) {
-            return;
-        }
-        double bx = toPlayerX / len;
-        double bz = toPlayerZ / len;
-
-        double radius = 0.30;
-
-        // The clock ring: ten orange beads.
-        for (int i = 0; i < 10; i++) {
-            double a = (Math.PI * 2 * i) / 10.0;
-            level.sendParticles(player, ORANGE, true, false,
-                    hx + bx * Math.cos(a) * radius,
-                    hy + Math.sin(a) * radius,
-                    hz + bz * Math.cos(a) * radius, 1, 0.0, 0.0, 0.0, 0.0);
-        }
-
-        // The hands, running on actual world time. 12 o'clock is up,
-        // angles run clockwise (as clocks do, even temporal ones).
-        long timeOfDayTicks = level.getOverworldClockTime() % 24000L;
-        double hour24 = (timeOfDayTicks / 1000.0 + 6.0) % 24.0; // 0 ticks = 6:00
-        double minutes = (timeOfDayTicks % 1000) / 1000.0 * 60.0;
-        double hourAngle = ((hour24 % 12.0) + minutes / 60.0) / 12.0 * Math.PI * 2.0;
-        double minuteAngle = (minutes / 60.0) * Math.PI * 2.0;
-        drawHand(level, player, hx, hy, hz, bx, bz, hourAngle, radius * 0.55, WHITE);
-        drawHand(level, player, hx, hy, hz, bx, bz, minuteAngle, radius * 0.8, WHITE);
-
-        // Eyes: two bright dots up near the centre, and a wink now and then.
-        double eyeUp = radius * 0.28;
-        double eyeOut = radius * 0.38;
-        double blink = (s.phase % 90) < 4 ? 0.05 : eyeUp;
-        level.sendParticles(player, WHITE, true, false, hx - bx * eyeOut, hy + blink, hz - bz * eyeOut, 1, 0, 0, 0, 0);
-        level.sendParticles(player, WHITE, true, false, hx + bx * eyeOut, hy + blink, hz + bz * eyeOut, 1, 0, 0, 0, 0);
-
-        // A wave hello every so often: a little arc of sparks above her.
-        int waveAt = (s.phase % 400);
-        if (waveAt < 18) {
-            double t = waveAt / 18.0;
-            double swing = Math.sin(t * Math.PI);
-            level.sendParticles(player, ParticleTypes.END_ROD, true, false,
-                    hx + bx * (0.42 * swing), hy + radius + 0.12 + (1 - swing) * 0.1,
-                    hz + bz * (0.42 * swing), 1, 0, 0, 0, 0);
-        }
-
-        // A faint temporal hum under her.
-        if (s.phase % 20 == 0) {
-            level.sendParticles(player, ParticleTypes.PORTAL, true, false, hx, hy - 0.15, hz,
-                    2, 0.12, 0.05, 0.12, 0.005);
-        }
-    }
-
-    private static void drawHand(ServerLevel level, ServerPlayer player,
-                                 double hx, double hy, double hz, double bx, double bz,
-                                 double angle, double length, DustParticleOptions dust) {
-        // Clockwise from 12: screen-right and down as the angle grows.
-        double sx = Math.sin(angle);
-        double sy = -Math.cos(angle);
-        for (int k = 1; k <= 3; k++) {
-            double t = length * k / 3.0;
-            level.sendParticles(player, dust, true, false,
-                    hx + bx * sx * t, hy + sy * t, hz + bz * sx * t, 1, 0, 0, 0, 0);
-        }
     }
 
     private static void burst(ServerPlayer player, int count) {

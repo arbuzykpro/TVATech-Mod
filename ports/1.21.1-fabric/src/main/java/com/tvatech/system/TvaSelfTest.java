@@ -165,6 +165,17 @@ public final class TvaSelfTest {
         report("the portal animation lands the player", landed);
         report("the variant bumps on arrival", TimeTravel.variant(player) > 0);
         report("the jump is no longer pending", !TemporalTravelFX.isTravelling(player));
+
+        // A door goes where it was dialled, whatever is in hand by then.
+        BlockPos dialled = TimeTravel.nearestSafe(level, start.offset(40, 0, 0));
+        player.getInventory().add(new ItemStack(ModContent.CHRONO_BATTERY.get(), Math.max(1, TvaConfig.hopCost)));
+        boolean went = TimeTravel.hopTo(player, level, dialled);
+        for (int i = 0; i < duration + 4; i++) {
+            TemporalTravelFX.tick(server);
+        }
+        report("a door works without a TemPad in hand", went
+                && Math.abs(player.getX() - (dialled.getX() + 0.5)) < 1.5
+                && Math.abs(player.getZ() - (dialled.getZ() + 0.5)) < 1.5);
     }
 
     private static void checkPruning(MinecraftServer server) {

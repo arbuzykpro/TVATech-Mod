@@ -75,7 +75,8 @@ public final class TvaEvents {
             ChronoFreeze.releaseAllLockedBy(player);
             com.tvatech.system.MinutesAI.clear(player.getUUID());
             com.tvatech.system.TemporalTravelFX.cancel(player.getUUID());
-            com.tvatech.system.TimedoorPortal.close(player.getUUID());
+            // Their door stays up for whoever is following.
+            com.tvatech.system.TimedoorPortal.openerLeft(player.getUUID());
             com.tvatech.system.MissMinutes.clear(player.getUUID());
         });
         // Anything said with the Minutes prefix goes to Miss Minutes.
