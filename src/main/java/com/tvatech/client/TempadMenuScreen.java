@@ -21,7 +21,8 @@ import java.util.List;
  */
 public class TempadMenuScreen extends Screen {
 
-    private static final int PHONE_W = 212;
+    /** As wide as the smallest window the game allows, with a little air. */
+    private static final int PHONE_W = 284;
     private static final int PHONE_H = 228;
     private static final int PAD = 8;
 
@@ -36,6 +37,13 @@ public class TempadMenuScreen extends Screen {
     private static final int BUTTON_H = 14;
     private static final int STEP_W = 12;
     private static final int PORTAL_BUTTON_W = 56;
+    /** The PORTAL page is drawn to this width and sits in the middle. */
+    private static final int PORTAL_PAGE_W = 180;
+    /** Columns of the DAY and TIME dials: minus, the value, plus. */
+    private static final int DIAL_MINUS = 44;
+    private static final int DIAL_VALUE = 64;
+    private static final int DIAL_PLUS = 128;
+    private static final int TOGGLE_W = 80;
     /** Height of one MANUAL-view input row. */
     private static final int BOX_H = 13;
     /** Vertical stride of a MANUAL-view input row. */
@@ -43,8 +51,6 @@ public class TempadMenuScreen extends Screen {
 
     /** The first real day of the world. */
     private static final int FIRST_DAY = 0;
-    /** One step before it, which is not a day at all. */
-    private static final int END_OF_TIME = FIRST_DAY - 1;
 
     private final TvaNetwork.OpenTemPadMenuPayload data;
 
@@ -150,7 +156,7 @@ public class TempadMenuScreen extends Screen {
         }
         layoutManual();
         if (portalPage != null) {
-            portalPage.layout(contentX, listY, contentW);
+            portalPage.layout(contentX + (contentW - PORTAL_PAGE_W) / 2, listY, PORTAL_PAGE_W);
         }
     }
 
@@ -445,33 +451,27 @@ public class TempadMenuScreen extends Screen {
                 contentX, arrivalY, TEXT, false);
 
         // toggle: set time / keep present
-        int toggleW = 62;
+        int toggleW = TOGGLE_W;
         int toggleX = contentX + contentW - toggleW;
         drawButton(graphics, toggleX, arrivalY - 3, toggleW, BUTTON_H,
                 Component.translatable(useTime ? "tvatech.tempad.time_on" : "tvatech.tempad.time_off"),
                 hovered(mouseX, mouseY, toggleX, arrivalY - 3, toggleW, BUTTON_H), true);
 
-        // Day stepper: "DAY" [-] 3 [+]. Locked while in PRESENT mode. Day 0 is the
-        // first day of the world and the minus goes dead there, because one
-        // step further is not a day at all - it is the End of Time.
+        // Day stepper: "DAY" [-] 3 [+]. Locked while in PRESENT mode, and it
+        // stops at the first day of the world.
         graphics.text(this.font, Component.literal("DAY"), contentX, dayRowY + 3, TEXT_DIM, false);
-        boolean dayDown = day > END_OF_TIME;
-        drawStep(graphics, mouseX, mouseY, dayRowY, 22, -1, useTime && dayDown);
+        boolean dayDown = day > FIRST_DAY;
+        drawStep(graphics, mouseX, mouseY, dayRowY, DIAL_MINUS, -1, useTime && dayDown);
         graphics.text(this.font, Component.literal(String.valueOf(day)),
-                contentX + 38, dayRowY + 3, useTime ? AMBER : TEXT, false);
-        drawStep(graphics, mouseX, mouseY, dayRowY, 74, 1, useTime);
-
-        if (day < FIRST_DAY) {
-            graphics.text(this.font, Component.translatable("tvatech.tempad.tva_hint"),
-                    contentX + 92, dayRowY + 3, AMBER, false);
-        }
+                contentX + DIAL_VALUE, dayRowY + 3, useTime ? AMBER : TEXT, false);
+        drawStep(graphics, mouseX, mouseY, dayRowY, DIAL_PLUS, 1, useTime);
 
         // Time stepper: "TIME" [-] 2:00 PM [+]
         graphics.text(this.font, Component.literal("TIME"), contentX, timeRowY + 3, TEXT_DIM, false);
-        drawStep(graphics, mouseX, mouseY, timeRowY, 30, -1, useTime);
+        drawStep(graphics, mouseX, mouseY, timeRowY, DIAL_MINUS, -1, useTime);
         graphics.text(this.font, Component.literal(clockText()),
-                contentX + 46, timeRowY + 3, useTime ? AMBER : TEXT, false);
-        drawStep(graphics, mouseX, mouseY, timeRowY, 120, 1, useTime);
+                contentX + DIAL_VALUE, timeRowY + 3, useTime ? AMBER : TEXT, false);
+        drawStep(graphics, mouseX, mouseY, timeRowY, DIAL_PLUS, 1, useTime);
     }
 
     /**
@@ -575,12 +575,21 @@ public class TempadMenuScreen extends Screen {
                                 ? "tvatech.tempad.cells_on" : "tvatech.tempad.cells_off"),
                 hovered(mouseX, mouseY, contentX + half + 4, y2, half, BUTTON_H), true, cellMode && !manual);
 
-        // Row 3: the one button that matters, full width.
+        // Row 3: the one button that matters, and the way to the TVA and back.
         int y3 = y2 + BUTTON_H + 4;
-        boolean canTravel = haveMark || manual || day < FIRST_DAY || atEndOfTime();
-        TvaUi.button(graphics, this.font, UI, contentX, y3, contentW, BUTTON_H,
+        boolean canTravel = haveMark || manual || atEndOfTime();
+        TvaUi.button(graphics, this.font, UI, contentX, y3, travelWidth(), BUTTON_H,
                 Component.translatable("tvatech.tempad.travel"),
-                hovered(mouseX, mouseY, contentX, y3, contentW, BUTTON_H), canTravel, canTravel);
+                hovered(mouseX, mouseY, contentX, y3, travelWidth(), BUTTON_H), canTravel, canTravel);
+        int tvaX = contentX + travelWidth() + 4;
+        drawButton(graphics, tvaX, y3, third, BUTTON_H,
+                Component.translatable(atEndOfTime() ? "tvatech.tempad.home" : "tvatech.tempad.tva"),
+                hovered(mouseX, mouseY, tvaX, y3, third, BUTTON_H), true);
+    }
+
+    /** TRAVEL shares its row with the TVA button, which is as wide as a button in row 1. */
+    private int travelWidth() {
+        return contentW - 4 - (contentW - 8) / 3;
     }
 
     /**
@@ -716,28 +725,26 @@ public class TempadMenuScreen extends Screen {
         }
 
         // arrival-time toggle (present / set time)
-        if (hovered(mx, my, contentX + contentW - 62, arrivalY - 3, 62, BUTTON_H)) {
+        if (hovered(mx, my, contentX + contentW - TOGGLE_W, arrivalY - 3, TOGGLE_W, BUTTON_H)) {
             useTime = !useTime;
             return true;
         }
 
-        // The day and time dials only work in SET TIME mode. Day 0 is not a
-        // floor: one step below it is not a day at all, it is the End of Time,
-        // and that is exactly where pressing minus here should take you.
+        // The day and time dials only work in SET TIME mode.
         if (useTime) {
-            if (day > END_OF_TIME && hovered(mx, my, contentX + 22, dayRowY, STEP_W, BUTTON_H)) {
+            if (day > FIRST_DAY && hovered(mx, my, contentX + DIAL_MINUS, dayRowY, STEP_W, BUTTON_H)) {
                 day = day - 1;
                 return true;
             }
-            if (hovered(mx, my, contentX + 74, dayRowY, STEP_W, BUTTON_H)) {
+            if (hovered(mx, my, contentX + DIAL_PLUS, dayRowY, STEP_W, BUTTON_H)) {
                 day = day + 1;
                 return true;
             }
-            if (hovered(mx, my, contentX + 30, timeRowY, STEP_W, BUTTON_H)) {
+            if (hovered(mx, my, contentX + DIAL_MINUS, timeRowY, STEP_W, BUTTON_H)) {
                 stepTime(-1);
                 return true;
             }
-            if (hovered(mx, my, contentX + 120, timeRowY, STEP_W, BUTTON_H)) {
+            if (hovered(mx, my, contentX + DIAL_PLUS, timeRowY, STEP_W, BUTTON_H)) {
                 stepTime(1);
                 return true;
             }
@@ -779,7 +786,13 @@ public class TempadMenuScreen extends Screen {
         if (manual && hovered(mx, my, contentX + half + 4, y2, half, BUTTON_H)) {
             this.onClose();
             return true;
-        }        if (manual && hovered(mx, my, contentX, y3, contentW, BUTTON_H)) {
+        }
+        if (hovered(mx, my, contentX + travelWidth() + 4, y3, third, BUTTON_H)) {
+            send(TvaNetwork.MENU_TVA);
+            this.onClose();
+            return true;
+        }
+        if (manual && hovered(mx, my, contentX, y3, travelWidth(), BUTTON_H)) {
             // Travelling from the manual view submits the boxes first, so the
             // door opens at the typed spot - at the current time of day,
             // because the manual view has no history dial of its own.
@@ -805,7 +818,7 @@ public class TempadMenuScreen extends Screen {
             cellMode = !cellMode;
             return true;
         }
-        if (!manual && hovered(mx, my, contentX, y3, contentW, BUTTON_H)) {
+        if (!manual && hovered(mx, my, contentX, y3, travelWidth(), BUTTON_H)) {
             send(TvaNetwork.MENU_TRAVEL);
             this.onClose();
             return true;

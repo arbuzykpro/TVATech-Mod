@@ -131,6 +131,7 @@ public final class TemPadMenu {
                 }
             }
             case TvaNetwork.MENU_TRAVEL -> travel(player, action);
+            case TvaNetwork.MENU_TVA -> tva(player, action.cell());
             case TvaNetwork.MENU_CLOSE -> {
             }
             default -> {
@@ -151,6 +152,20 @@ public final class TemPadMenu {
         }
     }
 
+    /** The TVA button: a door to the Authority, or the way home when already there. */
+    private static void tva(ServerPlayer player, boolean cell) {
+        if (atTva(player)) {
+            travelBackFromTva(player);
+            return;
+        }
+        if (gadgetInHand(player) == null) {
+            TvaFeedback.actionBar(player, TvaMessages.holdTemPad());
+            return;
+        }
+        TimedoorPortal.Destination out = TimedoorPortal.Destination.toTva();
+        openDoor(player, cell ? out.withCell() : out);
+    }
+
     private static void travel(ServerPlayer player, TvaNetwork.TemPadMenuActionPayload action) {
         // Standing in the End of Time, any journey is the way out.
         if (atTva(player)) {
@@ -161,17 +176,6 @@ public final class TemPadMenu {
         ItemStack gadget = gadgetInHand(player);
         if (gadget == null) {
             TvaFeedback.actionBar(player, TvaMessages.holdTemPad());
-            return;
-        }
-
-        // Day -1 is not a day at all. It is the End of Time, and it works from
-        // any mark, or from nowhere at all.
-        if (action.day() < 0) {
-            TimedoorPortal.Destination out = TimedoorPortal.Destination.toTva();
-            if (action.cell()) {
-                out = out.withCell();
-            }
-            openDoor(player, out);
             return;
         }
 
@@ -195,7 +199,7 @@ public final class TemPadMenu {
         // an open door does not quietly move the world under your feet.
         BlockPos destination = new BlockPos(mark.x(), mark.y(), mark.z());
         TimedoorPortal.Destination door = action.useTime()
-                ? TimedoorPortal.Destination.timed(markLevel, destination, action.day(), action.hour())
+                ? TimedoorPortal.Destination.timed(markLevel, destination, Math.max(0, action.day()), action.hour())
                 : TimedoorPortal.Destination.to(markLevel, destination);
         if (action.cell()) {
             door = door.withCell();

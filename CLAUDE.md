@@ -112,3 +112,6 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 - Arrival portals (4.2.0): `system/ArrivalPortal`, identical in every target. It opens in view of the traveller, waits for a landing, and is only a sight. Call `greet` after moving a player.
 - On 1.20.1 and 1.21.x vanilla only opens the book screen for `minecraft:written_book`, so `TvaManualItem` opens it itself through `TvaClient.openBook`.
 - 1.20.1 Forge differs most: no data components (`TvaData` uses item tags), `Stored` for saved data, `SimpleChannel`, a fall event instead of the fall damage attribute, plural data folders.
+
+- The TVA (4.3.0): `system/TvaBuilding` draws it in memory and writes it in one pass (same file everywhere; 1.20.1 differs by one import). `TvaVault` keeps the edition per world: raise `EDITION` when the building changes, and old worlds are rebuilt with players' things moved to the evidence room. The dimension around it is void, so anything that places a player there must go through `TimeTravel.nearestSafe`.
+- TemPad TVA button (4.3.0): `MENU_TVA`. Day -1 is no longer a way in.

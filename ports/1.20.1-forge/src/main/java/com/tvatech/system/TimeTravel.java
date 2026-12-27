@@ -400,11 +400,18 @@ public final class TimeTravel {
 
     public static boolean isSafe(ServerLevel level, BlockPos pos) {
         return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
-                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty();
+                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                && TvaVault.allows(level, pos);
     }
 
     /** Searches outwards for somewhere that will not drop the player into lava. */
     public static BlockPos nearestSafe(ServerLevel level, BlockPos wanted) {
+        boolean tva = TemPadMenu.TVA.equals(level.dimension());
+        if (tva) {
+            // Outside that building there is nothing to stand on.
+            TvaVault.ensureBuilt(level, new BlockPos(0, TvaVault.FLOOR_Y, 0));
+            wanted = TvaVault.inside(wanted);
+        }
         if (isSafe(level, wanted)) {
             return wanted;
         }
@@ -423,6 +430,6 @@ public final class TimeTravel {
                 }
             }
         }
-        return wanted;
+        return tva ? TvaVault.LANDING : wanted;
     }
 }

@@ -737,13 +737,17 @@ public final class TvaSelfTest {
         for (int d = 0; d < 4; d++) {
             int dx = d == 0 ? -TvaVault.R : d == 1 ? TvaVault.R : 0;
             int dz = d == 2 ? -TvaVault.R : d == 3 ? TvaVault.R : 0;
-            if (!level.getBlockState(new BlockPos(x + dx, y + 2, z + dz)).isSolidRender()) {
+            // Some of the wall is window, so ask for a wall and the barrier behind it.
+            BlockPos wall = new BlockPos(x + dx, y + 2, z + dz);
+            BlockPos behind = wall.offset(Integer.signum(dx), 0, Integer.signum(dz));
+            if (level.getBlockState(wall).isAir() || !level.getBlockState(behind).is(
+                    net.minecraft.world.level.block.Blocks.BARRIER)) {
                 sealed = false;
             }
         }
         // ...and the world border stops anyone who gets past them.
         double border = level.getWorldBorder().getSize();
-        boolean bordered = border < TvaVault.R * 4.0;
+        boolean bordered = border <= TvaVault.BORDER;
         report("the TVA is sealed", sealed);
         report("you cannot walk out of the TVA", sealed && bordered);
 
@@ -751,11 +755,11 @@ public final class TvaSelfTest {
         boolean hasLobby = level.getBlockState(
                 new BlockPos(x, y + 1, TvaVault.ARRIVAL_Z)).isAir()
                 && !level.getBlockState(new BlockPos(x, y, TvaVault.ARRIVAL_Z)).isAir();
-        boolean hasAtrium = level.getBlockState(
-                new BlockPos(x, y, z)).is(
-                net.minecraft.world.level.block.Blocks.SEA_LANTERN);
+        boolean hasAtrium = level.getBlockState(new BlockPos(x, y, z)).is(
+                net.minecraft.world.level.block.Blocks.OCHRE_FROGLIGHT)
+                && level.getBlockState(new BlockPos(x, TvaVault.TOP_Y, TvaVault.ARRIVAL_Z)).isAir();
         boolean hasOffices = countBlocks(level, new BlockPos(x, y + 1, z),
-                com.tvatech.ModContent.COMPUTER.get(), 30, 3) >= 8;
+                com.tvatech.ModContent.COMPUTER.get(), TvaVault.R, 20) >= 8;
         boolean hasResetRoom = level.getBlockState(
                 new BlockPos(x, TvaVault.RESET_ROOM_Y + 4, z)).is(
                 net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
@@ -763,6 +767,17 @@ public final class TvaSelfTest {
         report("the TVA has an atrium", hasAtrium);
         report("the TVA has offices", hasOffices);
         report("the TVA has the reset room", hasResetRoom);
+
+        // Every way in ends inside: a mark in the void, a slip through a wall.
+        boolean caught = true;
+        for (BlockPos lost : new BlockPos[]{new BlockPos(500, 70, 500), new BlockPos(0, 6, 36),
+                new BlockPos(39, 14, 39), new BlockPos(0, 200, 0), new BlockPos(-60, 13, 0)}) {
+            BlockPos spot = TimeTravel.nearestSafe(level, lost);
+            if (!TvaVault.allows(level, spot) || !TimeTravel.isSafe(level, spot)) {
+                caught = false;
+            }
+        }
+        report("nobody ends up outside the TVA", caught);
 
         report("the TVA is only built once", !TvaVault.ensureBuilt(level,
                 new BlockPos(0, TvaVault.FLOOR_Y, 0)));
@@ -773,11 +788,11 @@ public final class TvaSelfTest {
         report("you can climb from the lobby to the top floor",
                 canClimbTo(level,
                         new BlockPos(0, y + 1, TvaVault.ARRIVAL_Z),
-                        new BlockPos(0, TvaVault.TOP_Y + 1, TvaVault.ATRIUM + 2)));
+                        new BlockPos(16, TvaVault.TOP_Y + 1, 0)));
         report("you can climb out of the sub-basement",
                 canClimbTo(level,
-                        new BlockPos(16, TvaVault.RESET_ROOM_Y + 1, -17),
-                        new BlockPos(16, TvaVault.FLOOR_Y + 1, -9)));
+                        new BlockPos(6, TvaVault.RESET_ROOM_Y + 1, 0),
+                        new BlockPos(16, TvaVault.FLOOR_Y + 1, 0)));
 
         drawFloorPlan(level);
     }
@@ -847,7 +862,7 @@ public final class TvaSelfTest {
                     if (state.is(com.tvatech.ModContent.COMPUTER.get())
                             || state.is(com.tvatech.ModContent.CONSOLE.get())) {
                         c = 'T';
-                    } else if (state.is(net.minecraft.world.level.block.Blocks.SEA_LANTERN)
+                    } else if (state.is(net.minecraft.world.level.block.Blocks.OCHRE_FROGLIGHT)
                             || state.is(net.minecraft.world.level.block.Blocks.STAINED_GLASS.orange())) {
                         c = 'o';
                     } else {

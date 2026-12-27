@@ -120,6 +120,7 @@ public final class TimeCells {
 
     /** Called once per server tick: the clock runs hot and prisoners drop. */
     public static void tick(MinecraftServer server) {
+        TvaVault.tick(server);
         LANDING.entrySet().removeIf(line -> {
             Entity freed = line.getValue().level().getEntity(line.getKey());
             // The ground flag can come a tick before the fall damage does, so

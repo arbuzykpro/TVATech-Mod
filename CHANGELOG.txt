@@ -1,5 +1,14 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+4.3.0 (all active versions)
+- The TVA is rebuilt from scratch: a huge vaulted hall with a clock in the floor, the three Time-Keepers, and a window over a whole city.
+- Four floors of rooms to explore: courtroom, time theater, ticket office, offices, cafeteria, archive, armory, evidence room, lounge, timeline monitors, and a new reset room underground.
+- Worlds that already have the old TVA get the new one on the next visit. Anything you kept or built in there is moved to barrels in the evidence room on the top floor.
+- The TemPad has a TVA button. In the TVA it says HOME and takes you back. Pressing minus on day 0 no longer goes there; the dial stops at day 0.
+- The TemPad screen is wider, so all the buttons fit.
+- Outside the TVA there is now only the city and the void, and marks, trips and time slips always end inside the building.
+- The TVA button needs 4.3.0 on both the server and the player's side.
+
 4.2.1 (all active versions)
 - 26.3 catches up: Miss Minutes has her real 3D body instead of a cloud of particles, and friends can walk through your door too.
 - Doors always take you where they were dialled. Before, walking through your own door with anything but the TemPad in hand dropped you somewhere random nearby.

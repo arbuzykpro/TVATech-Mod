@@ -247,6 +247,8 @@ public final class TvaNetwork {
     public static final int MENU_PORTAL_STYLE = 12;
     /** PORTAL page: open a harmless door to look at. */
     public static final int MENU_PORTAL_TEST = 13;
+    /** To the TVA, or home again from there. */
+    public static final int MENU_TVA = 14;
 
     // ------------------------------------------------------------------
     // Server -> client: the TemPad destination menu

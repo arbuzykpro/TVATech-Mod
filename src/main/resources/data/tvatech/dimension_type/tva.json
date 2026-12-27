@@ -1,5 +1,5 @@
 {
-  "ambient_light": 0.35,
+  "ambient_light": 0.4,
   "attributes": {
     "minecraft:gameplay/bed_rule": {
       "can_set_spawn": "never",
@@ -12,13 +12,15 @@
       "can_sleep": "never",
       "destroy_on_use": true
     },
-    "minecraft:visual/ambient_light_color": "#6b5636",
-    "minecraft:visual/fog_color": "#14100c",
-    "minecraft:visual/sky_color": "#0a0806",
+    "minecraft:visual/ambient_light_color": "#857050",
+    "minecraft:visual/fog_color": "#6b3f1c",
+    "minecraft:visual/sky_color": "#6b3f1c",
     "minecraft:visual/sky_light_color": "#d89a4a",
-    "minecraft:visual/sky_light_factor": 0.0
+    "minecraft:visual/sky_light_factor": 0,
+    "minecraft:visual/fog_start_distance": 10.0,
+    "minecraft:visual/fog_end_distance": 160.0
   },
-  "coordinate_scale": 1.0,
+  "coordinate_scale": 1,
   "default_clock": "minecraft:overworld",
   "has_ceiling": true,
   "has_ender_dragon_fight": false,

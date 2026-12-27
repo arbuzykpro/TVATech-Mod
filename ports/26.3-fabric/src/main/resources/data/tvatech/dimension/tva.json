@@ -1,11 +1,13 @@
 {
   "type": "tvatech:tva",
   "generator": {
-    "type": "minecraft:noise",
-    "settings": "minecraft:overworld",
-    "biome_source": {
-      "type": "minecraft:fixed",
-      "biome": "tvatech:tva"
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "tvatech:tva",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": []
     }
   }
 }
