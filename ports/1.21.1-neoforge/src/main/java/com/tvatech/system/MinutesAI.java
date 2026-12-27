@@ -144,6 +144,7 @@ public final class MinutesAI {
 
     /** Anything still in flight must not outlive its agent. */
     public static void clear(UUID who) {
+        MinutesGrudge.clear(who);
         REPLIES.drop(who);
         Session s = SESSIONS.remove(who);
         if (s != null && s.body != null) {
@@ -177,6 +178,7 @@ public final class MinutesAI {
 
     /** Advances every session. Wired from the server-tick event. */
     public static void tick(MinecraftServer server) {
+        MinutesGrudge.tick(server);
         REPLIES.tick((who, line) -> {
             ServerPlayer player = server.getPlayerList().getPlayer(who);
             if (player != null) {
@@ -304,6 +306,13 @@ public final class MinutesAI {
 
         if (msgLower.matches("(?:your )?brain\\W*")) {
             send(player, TvaNetwork.THINK_SETUP, "");
+            return;
+        }
+        // Manners first: an insult or an apology is about her, not a question.
+        String feelings = MinutesGrudge.hear(player, message);
+        if (feelings != null) {
+            s.askedId = 0;
+            speak(player, feelings);
             return;
         }
         // Whatever has one right answer is never left to a language model.
@@ -605,6 +614,9 @@ public final class MinutesAI {
     }
 
     private static void speakNow(ServerPlayer player, String line) {
+        if (player.connection == null) {
+            return; // Nobody is listening.
+        }
         Session s = SESSIONS.get(player.getUUID());
         if (s != null) {
             s.chatCooldownUntil = Math.max(s.chatCooldownUntil,

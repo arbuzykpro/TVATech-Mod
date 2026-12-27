@@ -71,9 +71,14 @@ public final class TimeTravel {
         return total;
     }
 
-    /** Consumes chrono batteries from inventory. Creative players are exempt. */
+    /** Enough batteries for this, or a Temporal Loom close enough to do without? */
+    public static boolean hasPower(ServerPlayer player, int amount) {
+        return batteryCount(player) >= amount || TemporalLoom.powers(player);
+    }
+
+    /** Consumes chrono batteries from inventory. Creative players and people near a running Loom are exempt. */
     public static boolean consumeBatteries(ServerPlayer player, int amount) {
-        if (amount <= 0 || player.getAbilities().instabuild) {
+        if (amount <= 0 || player.getAbilities().instabuild || TemporalLoom.powers(player)) {
             return true;
         }
         if (batteryCount(player) < amount) {
@@ -228,6 +233,10 @@ public final class TimeTravel {
             return false;
         }
 
+        if (TheVoid.blocks(player)) {
+            return false;
+        }
+
         if (TemporalTravelFX.isTravelling(player)) {
             TvaFeedback.actionBar(player, TvaMessages.alreadyTravelling());
             return false;
@@ -241,7 +250,7 @@ public final class TimeTravel {
             return false;
         }
 
-        if (batteryCount(player) < TvaConfig.hopCost) {
+        if (!hasPower(player, TvaConfig.hopCost)) {
             TvaFeedback.actionBar(player, TvaMessages.outOfCharge());
             return false;
         }

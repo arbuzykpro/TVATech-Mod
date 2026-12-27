@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -48,7 +47,7 @@ public final class TimelineHistory extends SavedData {
     public static final SavedDataType<TimelineHistory> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(com.tvatech.TVATech.MODID, "timeline_hourly"),
             TimelineHistory::new,
-            Codec.STRING.xmap(TimelineHistory::fromJson, TimelineHistory::toJson),
+            com.tvatech.util.SavedText.CODEC.xmap(TimelineHistory::fromJson, TimelineHistory::toJson),
             DataFixTypes.LEVEL);
 
     // ------------------------------------------------------------------

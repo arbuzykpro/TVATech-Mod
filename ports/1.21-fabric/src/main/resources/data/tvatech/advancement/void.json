@@ -1,0 +1,26 @@
+{
+  "parent": "tvatech:root",
+  "display": {
+    "icon": {
+      "id": "tvatech:time_stick"
+    },
+    "title": {
+      "translate": "tvatech.advancement.void.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.void.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "arrived": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "tvatech:the_void"
+      }
+    }
+  }
+}

@@ -45,13 +45,13 @@ public final class TimelineHistory extends SavedData {
 
     public static final Stored<TimelineHistory> TYPE = new Stored<>(
             TimelineHistory::new,
-            (tag) -> TimelineHistory.fromJson(tag.getString("data")));
+            (tag) -> TimelineHistory.fromJson(com.tvatech.util.SavedText.get(tag, "data")));
 
     public static final String STORAGE_KEY = "tvatech_timeline_hourly";
 
     @Override
     public CompoundTag save(CompoundTag tag) {
-        tag.putString("data", toJson());
+        com.tvatech.util.SavedText.put(tag, "data", toJson());
         return tag;
     }
 

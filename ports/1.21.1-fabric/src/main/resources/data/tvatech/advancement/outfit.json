@@ -1,0 +1,63 @@
+{
+  "parent": "tvatech:root",
+  "display": {
+    "icon": {
+      "id": "tvatech:minuteman_chestplate"
+    },
+    "title": {
+      "translate": "tvatech.advancement.outfit.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.outfit.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "minuteman_chestplate": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "tvatech:minuteman_chestplate"
+            ]
+          }
+        ]
+      }
+    },
+    "mobius_jacket": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "tvatech:mobius_jacket"
+            ]
+          }
+        ]
+      }
+    },
+    "variant_jacket": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "tvatech:variant_jacket"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "minuteman_chestplate",
+      "mobius_jacket",
+      "variant_jacket"
+    ]
+  ]
+}

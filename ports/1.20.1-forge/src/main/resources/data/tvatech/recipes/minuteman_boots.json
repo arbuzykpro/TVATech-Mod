@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "tvatech:chronovium_ingot"
+    }
+  },
+  "pattern": [
+    "I I",
+    "ICI"
+  ],
+  "result": {
+    "item": "tvatech:minuteman_boots",
+    "count": 1
+  }
+}

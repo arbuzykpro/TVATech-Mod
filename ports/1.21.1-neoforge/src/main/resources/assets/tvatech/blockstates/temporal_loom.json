@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "tvatech:block/temporal_loom"
+    },
+    "lit=true": {
+      "model": "tvatech:block/temporal_loom_on"
+    }
+  }
+}

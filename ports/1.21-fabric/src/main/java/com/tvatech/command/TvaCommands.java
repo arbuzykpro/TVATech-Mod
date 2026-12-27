@@ -90,6 +90,15 @@ public final class TvaCommands {
                         .executes(ctx -> noodle(ctx.getSource(),
                                 net.minecraft.commands.arguments.EntityArgument.getPlayer(ctx, "player")))));
 
+        root.then(Commands.literal("void").executes(ctx -> {
+            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            if (!com.tvatech.system.TheVoid.send(player)) {
+                ctx.getSource().sendFailure(com.tvatech.TvaMessages.tell("void.closed"));
+                return 0;
+            }
+            return 1;
+        }));
+
         root.then(Commands.literal("freeze")
                 .executes(ctx -> freeze(ctx.getSource(), TvaConfig.freezeRadius, TvaConfig.freezeDurationTicks))
                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 64))

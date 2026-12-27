@@ -654,6 +654,243 @@ entity.minutes = () => {
   return a;
 };
 
+// ---------------------------------------------------------------- outfits
+// Worn sheets use the vanilla 64x32 armour layout, painted at K texels per model pixel.
+const armor = {};
+const sheet = (k, paint) => {
+  const a = new Art(64 * k, 32 * k);
+  const box = (u, v, w, h, d) => ({
+    top: [u + d, v, w, d], right: [u, v + d, d, h], front: [u + d, v + d, w, h],
+    left: [u + d + w, v + d, d, h], back: [u + 2 * d + w, v + d, w, h],
+  });
+  const face = ([x, y, w, h]) => rect(x * k, y * k, w * k, h * k);
+  /** Cloth: soft folds and a darker hem, over the given rows of every side of a box. */
+  const cloth = (b, ramp, from = 0, to = 99, base = 0.5, grain = 0.12) => {
+    for (const [side, r] of Object.entries(b)) {
+      const [x0, y0, w, h] = r.map(v => v * k);
+      const lo = side === 'top' ? 0 : from * k, hi = side === 'top' ? h : Math.min(h, to * k);
+      if (side === 'top' && from > 0) continue;
+      const shade = { top: 0.12, front: 0.04, back: -0.02, left: -0.08, right: -0.08 }[side];
+      for (let y = lo; y < hi; y++) for (let x = 0; x < w; x++) {
+        const fold = Math.sin((x / k) * 1.9 + (y / k) * 0.35 + w) * 0.05;
+        const edge = side !== 'top' && (x < k / 2 || x >= w - k / 2) ? -0.09 : 0;
+        const hem = side !== 'top' && hi < h + 1 && y >= hi - k / 2 ? -0.18 : 0;
+        a.px(x0 + x, y0 + y, smooth(ramp, base + shade + fold + edge + hem + (hash(x0 + x, y0 + y, 3) - 0.5) * grain));
+      }
+    }
+  };
+  paint({ a, k, box, face, cloth,
+    head: box(0, 0, 8, 8, 8), body: box(16, 16, 8, 12, 4), arm: box(40, 16, 4, 12, 4), leg: box(0, 16, 4, 12, 4) });
+  return a;
+};
+const C = {
+  tactical: ['#08090b', '#121419', '#1d2027', '#2a2e37', '#3c414c', '#565c69'],
+  tweed: ['#241a12', '#3b2c1f', '#54412f', '#6d5741', '#877055', '#a48c6f'],
+  denim: ['#1c1f26', '#2b303a', '#3b424f', '#4d5665', '#647083', '#8592a5'],
+  khaki: ['#4a3a22', '#6b5633', '#8d7346', '#ab8f5c', '#c4aa77', '#dcc798'],
+  leather: ['#140b06', '#24140b', '#382012', '#4f2f1b', '#6b4329', '#8d5e3d'],
+  shirt: ['#8b8678', '#aca695', '#c9c3b1', '#e0dbca', '#f1eddf', '#fffdf3'],
+};
+GLYPH.N = '111101101101101';
+
+armor.minuteman_layer_1 = () => sheet(2, ({ a, k, head, body, arm, leg, cloth }) => {
+  const at2 = ([x, y], dx, dy) => [x * k + dx, y * k + dy];
+  cloth(head, C.tactical, 0, 7, 0.55, 0.08);
+  // helmet: orange stripe over the crown, brow ridge, open visor
+  let [x, y] = at2(head.top, 0, 0);
+  a.fill(rect(x + 6, y, 4, 16), R.orange[3]).fill(rect(x + 7, y, 2, 16), R.orange[4]);
+  for (const s of ['front', 'back', 'left', 'right']) { [x, y] = at2(head[s], 0, 0); a.fill(rect(x, y + 3, 16, 1), R.brass[3]).fill(rect(x, y + 4, 16, 1), R.brass[1]); }
+  [x, y] = at2(head.front, 0, 0);
+  a.each((px, py) => { if (rect(x + 2, y + 6, 12, 10)(px, py)) a.get(px, py)[3] = 0; });
+  a.fill(rect(x + 2, y + 5, 12, 1), C.tactical[5]).fill(rect(x + 7, y, 2, 3), R.orange[4]);
+  [x, y] = at2(head.back, 0, 0); a.fill(rect(x + 6, y, 4, 3), R.orange[3]);
+  for (const s of ['left', 'right']) { [x, y] = at2(head[s], 0, 0); a.fill(disc(x + 8, y + 9, 3), C.tactical[1]).fill(disc(x + 8, y + 9, 2), R.orange[3]).px(x + 7, y + 8, R.orange[5]); }
+  // vest: plates, orange chest band, belt
+  cloth(body, C.tactical, 0, 12, 0.45, 0.08);
+  [x, y] = at2(body.front, 0, 0);
+  a.solid(rrect(x + 1, y + 2, 14, 9, 2), C.tactical, { bevel: 2, base: 0.72 }).fill(rect(x + 1, y + 6, 14, 2), R.orange[3]).fill(rect(x + 1, y + 6, 14, 1), R.orange[4]);
+  text(a, x + 3, y + 13, 'TVA', R.orange[4]);
+  a.fill(rect(x + 7, y + 2, 2, 4), C.tactical[1]);
+  a.fill(rect(x, y + 20, 16, 3), C.leather[2]).fill(rect(x + 6, y + 20, 4, 3), R.brass[4]).fill(rect(x + 7, y + 21, 2, 1), R.brass[1]);
+  [x, y] = at2(body.back, 0, 0);
+  a.solid(rrect(x + 1, y + 2, 14, 14, 2), C.tactical, { bevel: 2, base: 0.68 });
+  text(a, x + 3, y + 5, 'TVA', R.orange[4]);
+  a.fill(rect(x + 2, y + 12, 12, 1), R.orange[2]).fill(rect(x, y + 20, 16, 3), C.leather[2]);
+  for (const s of ['left', 'right']) { [x, y] = at2(body[s], 0, 0); a.fill(rect(x, y + 6, 8, 2), R.orange[2]).fill(rect(x, y + 20, 8, 3), C.leather[1]).solid(rect(x + 2, y + 15, 4, 5), C.leather, { bevel: 1, base: 0.6 }); }
+  // shoulders and bracers
+  cloth(arm, C.tactical, 0, 12, 0.4, 0.08);
+  for (const s of ['front', 'back', 'left', 'right']) {
+    [x, y] = at2(arm[s], 0, 0);
+    a.solid(rect(x, y, 8, 7), C.tactical, { bevel: 2, base: 0.75 }).fill(rect(x, y + 7, 8, 1), R.orange[3]);
+    a.solid(rect(x, y + 15, 8, 6), C.leather, { bevel: 1, base: 0.6 }).fill(rect(x, y + 17, 8, 1), R.brass[2]);
+  }
+  [x, y] = at2(arm.top, 0, 0); a.solid(rect(x, y, 8, 8), C.tactical, { bevel: 2, base: 0.8 });
+  // boots
+  cloth(leg, C.leather, 7, 12, 0.35, 0.1);
+  for (const s of ['front', 'back', 'left', 'right']) { [x, y] = at2(leg[s], 0, 0); a.fill(rect(x, y + 14, 8, 1), R.orange[2]).fill(rect(x, y + 22, 8, 2), '#0b0705'); if (s === 'front') for (let i = 0; i < 3; i++) a.fill(rect(x + 2, y + 16 + i * 2, 4, 1), C.leather[5]); }
+});
+armor.minuteman_layer_2 = () => sheet(2, ({ a, k, body, leg, cloth }) => {
+  cloth(body, C.tactical, 8, 12, 0.4, 0.08);
+  cloth(leg, C.tactical, 0, 12, 0.42, 0.08);
+  for (const s of ['left', 'right']) { const [x, y] = leg[s].map(v => v * k); a.solid(rect(x + 1, y + 4, 6, 6), C.tactical, { bevel: 1, base: 0.7 }).fill(rect(x + 1, y + 6, 6, 1), R.orange[3]); }
+  const [x, y] = leg.front.map(v => v * k); a.solid(rrect(x + 1, y + 10, 6, 5, 1), C.tactical, { bevel: 1, base: 0.8 }).fill(rect(x + 2, y + 12, 4, 1), R.orange[2]);
+});
+
+armor.mobius_layer_1 = () => sheet(2, ({ a, k, body, arm, leg, cloth }) => {
+  cloth(body, C.tweed, 0, 12, 0.5, 0.2);
+  cloth(arm, C.tweed, 0, 11, 0.47, 0.2);
+  let [x, y] = body.front.map(v => v * k);
+  // shirt triangle, tie, lapels, buttons
+  a.fill(poly([[x + 3, y], [x + 13, y], [x + 8, y + 13]]), (px, py) => smooth(C.shirt, 0.8 - (py - y) * 0.02));
+  a.fill(poly([[x + 7, y + 1], [x + 9, y + 1], [x + 9.6, y + 9], [x + 8, y + 11.5], [x + 6.4, y + 9]]), (px, py) => ((px + py) % 4 < 1 ? R.orange[3] : C.leather[3]));
+  a.line(x + 2, y, x + 7, y + 13, C.tweed[5]).line(x + 13, y, x + 8, y + 13, C.tweed[5]).line(x + 1, y + 1, x + 6, y + 13, C.tweed[1], 0.6).line(x + 14, y + 1, x + 9, y + 13, C.tweed[1], 0.6);
+  a.line(x + 8, y + 14, x + 8, y + 23, C.tweed[0]).px(x + 7, y + 16, R.brass[4]).px(x + 7, y + 20, R.brass[4]);
+  a.fill(rect(x + 10, y + 7, 4, 1), C.shirt[4]).fill(rect(x + 1, y + 17, 4, 1), C.tweed[1]).fill(rect(x + 11, y + 17, 4, 1), C.tweed[1]);
+  [x, y] = body.back.map(v => v * k); a.line(x + 8, y + 4, x + 8, y + 23, C.tweed[1]);
+  for (const s of ['front', 'back', 'left', 'right']) { [x, y] = arm[s].map(v => v * k); a.fill(rect(x, y + 21, 8, 1), C.shirt[4]).fill(rect(x, y + 20, 8, 1), C.tweed[1]); }
+  cloth(leg, C.leather, 9, 12, 0.6, 0.06);
+  for (const s of ['front', 'back', 'left', 'right']) { [x, y] = leg[s].map(v => v * k); a.fill(rect(x, y + 22, 8, 2), C.leather[0]); if (s === 'front') a.fill(rect(x + 2, y + 19, 4, 1), C.leather[5]); }
+});
+armor.mobius_layer_2 = () => sheet(2, ({ a, k, body, leg, cloth }) => {
+  cloth(body, C.denim, 8, 12, 0.42, 0.1);
+  cloth(leg, C.denim, 0, 12, 0.45, 0.1);
+  const [x, y] = body.front.map(v => v * k); a.fill(rect(x, y + 18, 16, 2), C.leather[2]).fill(rect(x + 6, y + 18, 4, 2), R.brass[4]);
+  for (const s of ['front', 'back']) { const [u, v] = leg[s].map(n => n * k); a.line(u + 4, v, u + 4, v + 23, C.denim[5], 0.35); }
+});
+
+armor.variant_layer_1 = () => sheet(4, ({ a, k, body, arm, cloth }) => {
+  cloth(body, C.khaki, 0, 12, 0.52, 0.1);
+  cloth(arm, C.khaki, 0, 12, 0.5, 0.1);
+  let [x, y] = body.front.map(v => v * k);
+  // zip, collar, chest pocket, waistband
+  a.fill(rect(x + 15, y, 2, 48), C.khaki[0]).fill(rect(x + 15, y, 1, 48), R.brass[3]);
+  a.solid(poly([[x + 4, y], [x + 15, y], [x + 15, y + 10]]), C.khaki, { bevel: 2, base: 0.75 }).solid(poly([[x + 28, y], [x + 17, y], [x + 17, y + 10]]), C.khaki, { bevel: 2, base: 0.75 });
+  a.solid(rrect(x + 20, y + 14, 9, 9, 1), C.khaki, { bevel: 1, base: 0.62 }).fill(rect(x + 20, y + 16, 9, 1), C.khaki[1]);
+  text(a, x + 3, y + 16, 'TVA', R.orange[2]);
+  for (const s of ['front', 'back', 'left', 'right']) { [x, y] = body[s].map(v => v * k); const w = body[s][2] * k; for (let i = 0; i < w; i++) a.fill(rect(x + i, y + 42, 1, 6), C.khaki[i % 3 ? 2 : 1]); a.fill(rect(x, y + 41, w, 1), C.khaki[0]); }
+  [x, y] = body.back.map(v => v * k);
+  text(a, x + 3, y + 13, 'VARIANT', '#5a1f06', 0.5); text(a, x + 2, y + 12, 'VARIANT', R.orange[2]);
+  a.fill(rect(x + 2, y + 19, 27, 1), R.orange[2]).fill(rect(x + 2, y + 9, 27, 1), R.orange[2]);
+  for (const s of ['front', 'back', 'left', 'right']) { [x, y] = arm[s].map(v => v * k); for (let i = 0; i < 16; i++) a.fill(rect(x + i, y + 43, 1, 5), C.khaki[i % 3 ? 2 : 1]); a.fill(rect(x, y + 10, 16, 2), R.orange[2]).fill(rect(x, y + 10, 16, 1), R.orange[3]); }
+});
+
+// --- the same clothes as items
+const jacket = (ramp, detail) => () => {
+  const a = new Art();
+  const torso = poly([[10, 4], [22, 4], [24, 8], [24, 29], [8, 29], [8, 8]]);
+  a.solid(poly([[8, 5], [11, 4], [11, 15], [7, 25], [2, 23], [4, 9]]), ramp, { bevel: 2, base: 0.45, grain: 0.1 });
+  a.solid(poly([[24, 5], [21, 4], [21, 15], [25, 25], [30, 23], [28, 9]]), ramp, { bevel: 2, base: 0.4, grain: 0.1 });
+  a.solid(torso, ramp, { bevel: 2, base: 0.56, grain: 0.1 });
+  detail(a);
+  return a.outline();
+};
+item.minuteman_helmet = () => {
+  const a = new Art();
+  a.solid(or(disc(16, 15, 12, 12), rrect(4, 14, 24, 13, 3)), C.tactical, { bevel: 3, base: 0.6, grain: 0.05 });
+  a.fill(rrect(8, 15, 16, 14, 2), '#050506').each((x, y) => { if (y > 26 && x > 9 && x < 22) a.get(x, y)[3] = 0; });
+  a.solid(rect(14, 3, 4, 10), R.orange, { bevel: 1, base: 0.6 }).solid(rrect(5, 12, 22, 3, 1), R.brass, { bevel: 1, base: 0.6 });
+  a.solid(disc(5.5, 20, 2.6), R.orange, { bevel: 1, base: 0.6 }).solid(disc(26.5, 20, 2.6), R.orange, { bevel: 1, base: 0.5 });
+  return a.outline();
+};
+item.minuteman_chestplate = jacket(C.tactical, a => {
+  a.solid(rrect(10, 7, 12, 8, 2), C.tactical, { bevel: 2, base: 0.8 }).fill(rect(8, 16, 16, 3), R.orange[3]).fill(rect(8, 16, 16, 1), R.orange[4]);
+  text(a, 11, 20, 'TVA', R.orange[4]); a.fill(rect(8, 26, 16, 2), C.leather[3]).fill(rect(14, 26, 4, 2), R.brass[4]);
+});
+const trousers = (ramp, detail) => () => {
+  const a = new Art();
+  a.solid(poly([[8, 3], [24, 3], [26, 29], [18, 29], [16, 13], [14, 29], [6, 29]]), ramp, { bevel: 2, base: 0.52, grain: 0.1 });
+  detail(a);
+  return a.outline();
+};
+item.minuteman_leggings = trousers(C.tactical, a => {
+  a.fill(rect(8, 4, 16, 2), C.leather[3]).fill(rect(14, 4, 4, 2), R.brass[4]);
+  a.solid(rrect(7, 14, 6, 6, 1), C.tactical, { bevel: 1, base: 0.8 }).solid(rrect(19, 14, 6, 6, 1), C.tactical, { bevel: 1, base: 0.8 }).fill(rect(7, 17, 6, 1), R.orange[3]).fill(rect(19, 17, 6, 1), R.orange[3]);
+});
+const boots = (ramp, detail) => () => {
+  const a = new Art();
+  for (const x of [2, 17]) a.solid(or(rrect(x + 4, 6, 8, 18, 1), rrect(x, 18, 12, 9, 3)), ramp, { bevel: 2, base: 0.58 }).fill(rect(x, 26, 12, 2), ramp[0]);
+  detail(a);
+  return a.outline();
+};
+item.minuteman_boots = boots(C.leather, a => { for (const x of [6, 21]) { a.fill(rect(x, 8, 8, 2), R.orange[3]); for (let i = 0; i < 3; i++) a.fill(rect(x + 1, 12 + i * 3, 5, 1), C.leather[5]); } });
+item.mobius_jacket = jacket(C.tweed, a => {
+  a.fill(poly([[11, 4], [21, 4], [16, 17]]), C.shirt[4]).fill(poly([[15, 5], [17, 5], [18, 13], [16, 16], [14, 13]]), (x, y) => ((x + y) % 4 < 1 ? R.orange[3] : C.leather[3]));
+  a.line(10, 5, 15, 17, C.tweed[5]).line(21, 5, 16, 17, C.tweed[5]).line(16, 18, 16, 28, C.tweed[0]).px(15, 20, R.brass[4]).px(15, 24, R.brass[4]);
+  a.fill(rect(19, 13, 4, 1), C.shirt[4]).fill(rect(9, 23, 4, 1), C.tweed[1]).fill(rect(19, 23, 4, 1), C.tweed[1]);
+});
+item.mobius_trousers = trousers(C.denim, a => {
+  a.fill(rect(8, 4, 16, 2), C.leather[3]).fill(rect(14, 4, 4, 2), R.brass[4]).line(11, 8, 10, 28, C.denim[5], 0.5).line(21, 8, 22, 28, C.denim[5], 0.5);
+});
+item.mobius_shoes = () => {
+  const a = new Art();
+  for (const [x, y] of [[8, 5], [2, 16]]) a.solid(or(rrect(x + 11, y, 10, 10, 3), rrect(x, y + 4, 20, 7, 3)), C.leather, { bevel: 2, base: 0.72 }).fill(rect(x, y + 10, 21, 2), C.leather[0]).fill(rect(x + 7, y + 4, 5, 1), C.leather[5]).fill(rect(x + 9, y + 2, 4, 1), C.leather[5]);
+  return a.outline();
+};
+item.variant_jacket = jacket(C.khaki, a => {
+  a.fill(rect(15, 4, 2, 25), C.khaki[0]).fill(rect(15, 4, 1, 25), R.brass[3]);
+  a.solid(poly([[10, 3], [15, 4], [14, 9]]), C.khaki, { bevel: 1, base: 0.85 }).solid(poly([[22, 3], [17, 4], [18, 9]]), C.khaki, { bevel: 1, base: 0.85 });
+  a.solid(rrect(18, 12, 5, 5, 1), C.khaki, { bevel: 1, base: 0.7 }).fill(rect(9, 12, 5, 1), R.orange[2]).fill(rect(9, 14, 5, 1), R.orange[2]);
+  a.fill(rect(8, 26, 16, 3), (x) => C.khaki[x % 3 ? 2 : 1]);
+});
+
+// ---------------------------------------------------------------- Temporal Loom (see models/block/temporal_loom.json)
+const loomSide = lit => [lit ? 16 : 1, 2, t => {
+  const a = new Art();
+  plate(a, R.walnut, { base: 0.5, bevel: 2 });
+  // rows 0-9 top crown, 10-21 the window, 22-31 the base
+  a.solid(rect(0, 0, 32, 10), R.brass, { bevel: 2, base: 0.55 }).solid(rect(0, 22, 32, 10), R.brass, { bevel: 2, base: 0.45 });
+  for (let i = 0; i < 4; i++) a.solid(disc(4 + i * 8, 27, 1.6), R.steel, { bevel: 1, base: 0.6 });
+  for (let i = 0; i < 5; i++) a.fill(rect(3 + i * 6, 3, 3, 4), lit ? smooth(R.orange, 0.55 + 0.3 * Math.sin((t + i / 5) * TAU)) : R.walnut[1]);
+  a.fill(rect(0, 10, 32, 12), '#0a0606');
+  for (let i = 0; i < 9; i++) {
+    const y0 = 11 + (i * 5) % 11;
+    for (let x = 0; x < 32; x++) {
+      const y = y0 + Math.sin((x / 32 * 2 + i * 0.37 - t) * TAU) * 1.6;
+      if (y < 10.5 || y > 21) continue;
+      const bead = Math.max(0, Math.sin((x / 16 - t * 2 + i * 0.29) * TAU));
+      a.px(x, y, lit ? smooth(i % 3 ? R.teal : R.amber, 0.45 + bead * 0.5) : R.steel[1 + i % 2], lit ? 0.95 : 0.8);
+    }
+  }
+  return a;
+}];
+const loomTop = lit => [lit ? 16 : 1, 2, t => {
+  const a = new Art();
+  plate(a, R.brass, { base: 0.55, bevel: 2 });
+  a.solid(ring(16, 16, 13, 10), R.walnut, { bevel: 2, base: 0.5 }).fill(disc(16, 16, 10), '#0a0606');
+  a.each((x, y) => {
+    const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 16);
+    if (d < 9.6) {
+      const w = Math.sin(Math.atan2(y + 0.5 - 16, x + 0.5 - 16) * 3 + d * 0.7 - t * TAU);
+      a.px(x, y, lit ? smooth(R.teal, 1.05 - d * 0.07 + w * 0.16) : smooth(R.steel, 0.32 - d * 0.02 + w * 0.05));
+    }
+  });
+  for (let i = 0; i < 8; i++) a.px(16 + Math.cos(i / 8 * TAU) * 14.4, 16 + Math.sin(i / 8 * TAU) * 14.4, R.brass[0]);
+  return a;
+}];
+block.temporal_loom = loomSide(false);
+block.temporal_loom_on = loomSide(true);
+block.temporal_loom_top = loomTop(false);
+block.temporal_loom_top_on = loomTop(true);
+
+// ---------------------------------------------------------------- Alioth: one soft puff of smoke, tinted in the game
+entity.alioth = () => {
+  const a = new Art(64);
+  const n = (x, y, s, seed) => {
+    const ix = Math.floor(x / s), iy = Math.floor(y / s), f = v => v * v * (3 - 2 * v), fx = f(x / s - ix), fy = f(y / s - iy);
+    const m = (p, q, k) => p + (q - p) * k;
+    return m(m(hash(ix, iy, seed), hash(ix + 1, iy, seed), fx), m(hash(ix, iy + 1, seed), hash(ix + 1, iy + 1, seed), fx), fy);
+  };
+  a.each((x, y) => {
+    const d = Math.hypot(x + 0.5 - 32, y + 0.5 - 32) / 32;
+    const c = n(x, y, 16, 71) * 0.5 + n(x, y, 8, 72) * 0.3 + n(x, y, 4, 73) * 0.2;
+    const alpha = clamp((1.02 - d - (1 - c) * 0.55) * 2.6, 0, 1);
+    const v = Math.round(255 * clamp(0.5 + c * 0.55 - (y / 64) * 0.18, 0, 1));
+    const p = a.get(x, y);
+    p[0] = p[1] = p[2] = v; p[3] = alpha;
+  });
+  return a;
+};
+
 // ---------------------------------------------------------------- PNG writer
 const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc = b => { let c = 0xffffffff; for (const v of b) c = crcT[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
@@ -676,13 +913,17 @@ function png(frames) {
     chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
+/** Since 1.21.2 worn sheets live in entity/equipment, one folder per layer: pass --equipment. */
+const wornPath = name => process.argv.includes('--equipment')
+  ? 'entity/equipment/humanoid' + (name.endsWith('2') ? '_leggings/' : '/') + name.replace(/_layer_\d/, '') + '.png'
+  : 'models/armor/' + name + '.png';
 let count = 0;
-for (const [dir, set] of Object.entries({ item, block, entity })) {
+for (const [dir, set] of Object.entries({ item, block, entity, armor })) {
   if (dir === 'entity' && !process.argv.includes('--entity')) continue;
-  fs.mkdirSync(path.join(OUT, dir), { recursive: true });
   for (const [name, def] of Object.entries(set)) {
     const [n, time, paint] = Array.isArray(def) ? def : [1, 0, def];
-    const file = path.join(OUT, dir, name + '.png');
+    const file = path.join(OUT, dir === 'armor' ? wornPath(name) : dir + '/' + name + '.png');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, png(Array.from({ length: n }, (_, i) => paint(i / n))));
     if (n > 1) fs.writeFileSync(file + '.mcmeta', JSON.stringify({ animation: { frametime: time } }) + '\n');
     count++;

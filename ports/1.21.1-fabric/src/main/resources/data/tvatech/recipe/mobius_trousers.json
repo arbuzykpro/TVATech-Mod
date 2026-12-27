@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:gray_wool"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "pattern": [
+    "WLW",
+    "W W",
+    "W W"
+  ],
+  "result": {
+    "id": "tvatech:mobius_trousers",
+    "count": 1
+  }
+}

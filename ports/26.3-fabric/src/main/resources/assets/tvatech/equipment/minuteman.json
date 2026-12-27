@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "tvatech:minuteman"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "tvatech:minuteman"
+      }
+    ]
+  }
+}

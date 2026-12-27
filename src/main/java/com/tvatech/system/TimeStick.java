@@ -77,7 +77,7 @@ public final class TimeStick {
         ItemStack stack = player.getItemInHand(hand);
 
         if (!player.isShiftKeyDown()) {
-            if (player instanceof ServerPlayer told) {
+            if (player instanceof ServerPlayer told && !(mode(stack) == MODE_PRUNE && TheVoid.dare(told))) {
                 TvaFeedback.actionBar(told, TvaMessages.stickMode(modeName(mode(stack))));
             }
             return InteractionResult.SUCCESS;

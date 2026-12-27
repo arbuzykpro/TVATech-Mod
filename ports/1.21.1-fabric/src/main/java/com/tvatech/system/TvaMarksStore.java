@@ -35,7 +35,7 @@ public final class TvaMarksStore extends SavedData {
 
     public static final SavedData.Factory<TvaMarksStore> TYPE = new SavedData.Factory<>(
             TvaMarksStore::new,
-            (tag, registries) -> TvaMarksStore.fromJson(tag.getString("data")),
+            (tag, registries) -> TvaMarksStore.fromJson(com.tvatech.util.SavedText.get(tag, "data")),
             DataFixTypes.LEVEL);
 
     public static final String STORAGE_KEY = "tvatech_tempad_marks";
@@ -134,7 +134,7 @@ public final class TvaMarksStore extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putString("data", toJson());
+        com.tvatech.util.SavedText.put(tag, "data", toJson());
         return tag;
     }
 }

@@ -117,6 +117,14 @@ public final class ModContent {
                     .lightLevel(state -> 9)
                     .noOcclusion()));
 
+    /** The heart of the machine that powers gadgets around it. */
+    public static final Reg<Block> TEMPORAL_LOOM = block("temporal_loom", () -> new com.tvatech.block.TemporalLoomBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD)
+                    .strength(4.0F, 8.0F)
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> state.getValue(com.tvatech.block.TemporalLoomBlock.LIT) ? 15 : 0)
+                    .noOcclusion()));
+
     // --- TVA office furniture ---------------------------------------------
 
     /** A wall-mounted terminal: the amber scrolling screens of the Vault. */
@@ -255,6 +263,16 @@ public final class ModContent {
                     .stacksTo(1)
                     .rarity(Rarity.RARE)));
 
+    // --- outfits ---
+    public static final Reg<Item> MINUTEMAN_HELMET = item("minuteman_helmet", com.tvatech.item.TvaOutfits::minutemanHelmet);
+    public static final Reg<Item> MINUTEMAN_CHESTPLATE = item("minuteman_chestplate", com.tvatech.item.TvaOutfits::minutemanChestplate);
+    public static final Reg<Item> MINUTEMAN_LEGGINGS = item("minuteman_leggings", com.tvatech.item.TvaOutfits::minutemanLeggings);
+    public static final Reg<Item> MINUTEMAN_BOOTS = item("minuteman_boots", com.tvatech.item.TvaOutfits::minutemanBoots);
+    public static final Reg<Item> MOBIUS_JACKET = item("mobius_jacket", com.tvatech.item.TvaOutfits::mobiusJacket);
+    public static final Reg<Item> MOBIUS_TROUSERS = item("mobius_trousers", com.tvatech.item.TvaOutfits::mobiusTrousers);
+    public static final Reg<Item> MOBIUS_SHOES = item("mobius_shoes", com.tvatech.item.TvaOutfits::mobiusShoes);
+    public static final Reg<Item> VARIANT_JACKET = item("variant_jacket", com.tvatech.item.TvaOutfits::variantJacket);
+
     // ---------------------------------------------------------------------
     // Block items
     // ---------------------------------------------------------------------
@@ -268,6 +286,16 @@ public final class ModContent {
                     () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                             .of(com.tvatech.block.ResetChargeBlockEntity::new, RESET_CHARGE.get())
                             .build(null)));
+
+    public static final Reg<Item> TEMPORAL_LOOM_ITEM = blockItem("temporal_loom",
+            () -> new BlockItem(TEMPORAL_LOOM.get(), new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
+    public static final Reg<net.minecraft.world.level.block.entity.BlockEntityType<com.tvatech.block.TemporalLoomBlockEntity>> TEMPORAL_LOOM_BE_TYPE =
+            new Reg<>(BLOCK_ENTITIES.register("temporal_loom",
+                    () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                            .of(com.tvatech.block.TemporalLoomBlockEntity::new, TEMPORAL_LOOM.get())
+                            .build(null)));
+
     public static final Reg<Item> TIME_DOOR_ITEM = blockItem("time_door",
             () -> new BlockItem(TIME_DOOR.get(), new Item.Properties().stacksTo(16)));
 
@@ -311,6 +339,14 @@ public final class ModContent {
             new Reg<>(ENTITY_TYPES.register("noodle",
                     () -> com.tvatech.entity.NoodleEntity.buildType().build("noodle")));
 
+    public static final Reg<EntityType<com.tvatech.entity.LoomEntity>> LOOM =
+            new Reg<>(ENTITY_TYPES.register("loom",
+                    () -> com.tvatech.entity.LoomEntity.buildType().build("loom")));
+
+    public static final Reg<EntityType<com.tvatech.entity.AliothEntity>> ALIOTH =
+            new Reg<>(ENTITY_TYPES.register("alioth",
+                    () -> com.tvatech.entity.AliothEntity.buildType().build("alioth")));
+
     public static final Reg<CreativeModeTab> TAB = new Reg<>(TABS.register("tva_tech",
             () -> CreativeModeTab.builder()
                     .title(net.minecraft.network.chat.Component.translatable("itemGroup.tvatech.tva_tech"))
@@ -335,6 +371,15 @@ public final class ModContent {
                         output.accept(TVA_MANUAL.get());
                         output.accept(TIME_STICK.get());
                         output.accept(RESET_CHARGE_ITEM.get());
+                        output.accept(TEMPORAL_LOOM_ITEM.get());
+                        output.accept(MINUTEMAN_HELMET.get());
+                        output.accept(MINUTEMAN_CHESTPLATE.get());
+                        output.accept(MINUTEMAN_LEGGINGS.get());
+                        output.accept(MINUTEMAN_BOOTS.get());
+                        output.accept(MOBIUS_JACKET.get());
+                        output.accept(MOBIUS_TROUSERS.get());
+                        output.accept(MOBIUS_SHOES.get());
+                        output.accept(VARIANT_JACKET.get());
                     })
                     .build()));
 
@@ -345,6 +390,7 @@ public final class ModContent {
      * NeoForge fires the register events.</p>
      */
     public static void init(IEventBus bus) {
+        com.tvatech.item.TvaOutfits.MATERIALS.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": {
+      "item": "minecraft:brown_wool"
+    },
+    "D": {
+      "item": "minecraft:orange_dye"
+    }
+  },
+  "pattern": [
+    "W W",
+    "WDW",
+    "WWW"
+  ],
+  "result": {
+    "id": "tvatech:mobius_jacket",
+    "count": 1
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "tvatech:reactor",
+  "display": {
+    "icon": {
+      "item": "tvatech:temporal_loom"
+    },
+    "title": {
+      "translate": "tvatech.advancement.loom.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.loom.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "tvatech:temporal_loom"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

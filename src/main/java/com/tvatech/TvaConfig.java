@@ -32,6 +32,14 @@ public final class TvaConfig {
             .comment("Travelling on while badly time-sick can spaghettify you. Three water bottles stop it.")
             .define("noodleEnabled", true);
 
+    private static final ForgeConfigSpec.BooleanValue VOID_ENABLED = BUILDER_SPEC
+            .comment("Pruned players land in the Void. When off they simply wake up at home.")
+            .define("voidEnabled", true);
+
+    private static final ForgeConfigSpec.BooleanValue LOOM_EXPLODES = BUILDER_SPEC
+            .comment("An overfed Temporal Loom blows up. When off it only shuts down.")
+            .define("loomExplodes", true);
+
     private static final ForgeConfigSpec.BooleanValue SHIFT_WORLD_TIME = BUILDER_SPEC
             .comment("Every time jump also nudges the local world clock (day/night changes).")
             .define("shiftWorldTime", true);
@@ -166,6 +174,8 @@ public final class TvaConfig {
     public static boolean allowTemporalHop;
     public static boolean timeGlitchEnabled;
     public static boolean noodleEnabled;
+    public static boolean voidEnabled;
+    public static boolean loomExplodes;
     public static boolean shiftWorldTime;
     public static int travelAnimationTicks;
     public static int timeShiftHours;
@@ -203,6 +213,8 @@ public final class TvaConfig {
         allowTemporalHop = ALLOW_TEMPORAL_HOP.get();
         timeGlitchEnabled = TIME_GLITCH_ENABLED.get();
         noodleEnabled = NOODLE_ENABLED.get();
+        voidEnabled = VOID_ENABLED.get();
+        loomExplodes = LOOM_EXPLODES.get();
         shiftWorldTime = SHIFT_WORLD_TIME.get();
         travelAnimationTicks = TRAVEL_ANIMATION_TICKS.get();
         timeShiftHours = TIME_SHIFT_HOURS.get();

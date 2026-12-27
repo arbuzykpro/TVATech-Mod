@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.serialization.Codec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -36,7 +35,7 @@ public final class TvaMarksStore extends SavedData {
     public static final SavedDataType<TvaMarksStore> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(com.tvatech.TVATech.MODID, "tempad_marks"),
             TvaMarksStore::new,
-            Codec.STRING.xmap(TvaMarksStore::fromJson, TvaMarksStore::toJson),
+            com.tvatech.util.SavedText.CODEC.xmap(TvaMarksStore::fromJson, TvaMarksStore::toJson),
             DataFixTypes.LEVEL);
 
     /** Player uuid -> that player's mark list, as JSON. */

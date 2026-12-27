@@ -47,14 +47,14 @@ public final class TimelineHistory extends SavedData {
 
     public static final SavedData.Factory<TimelineHistory> TYPE = new SavedData.Factory<>(
             TimelineHistory::new,
-            (tag, registries) -> TimelineHistory.fromJson(tag.getString("data")),
+            (tag, registries) -> TimelineHistory.fromJson(com.tvatech.util.SavedText.get(tag, "data")),
             DataFixTypes.LEVEL);
 
     public static final String STORAGE_KEY = "tvatech_timeline_hourly";
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putString("data", toJson());
+        com.tvatech.util.SavedText.put(tag, "data", toJson());
         return tag;
     }
 

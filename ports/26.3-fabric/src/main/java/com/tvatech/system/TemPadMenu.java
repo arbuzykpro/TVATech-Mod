@@ -69,6 +69,9 @@ public final class TemPadMenu {
 
     /** Opens the menu with sensible defaults. */
     public static void open(ServerPlayer player) {
+        if (TheVoid.blocks(player)) {
+            return;
+        }
         long[] now = WorldTime.now(player.level());
         // Someone already past the first hour has no hour to dial back to.
         long day = atTva(player) ? 0 : now[0];

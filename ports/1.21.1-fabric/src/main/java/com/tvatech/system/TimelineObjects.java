@@ -45,14 +45,14 @@ public final class TimelineObjects extends SavedData {
 
     public static final SavedData.Factory<TimelineObjects> TYPE = new SavedData.Factory<>(
             TimelineObjects::new,
-            (tag, registries) -> TimelineObjects.fromJson(tag.getString("data")),
+            (tag, registries) -> TimelineObjects.fromJson(com.tvatech.util.SavedText.get(tag, "data")),
             DataFixTypes.LEVEL);
 
     public static final String STORAGE_KEY = "tvatech_timeline_objects_hourly";
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putString("data", toJson());
+        com.tvatech.util.SavedText.put(tag, "data", toJson());
         return tag;
     }
 
@@ -101,7 +101,7 @@ public final class TimelineObjects extends SavedData {
             extras[at] = extra;
             if (size == 0) {
                 before = beforePayload;
-                beforeExtra = beforeExtra;
+                this.beforeExtra = beforeExtra;
             }
             size++;
         }
@@ -381,7 +381,7 @@ public final class TimelineObjects extends SavedData {
                     JsonArray line = lineElement.getAsJsonArray();
                     BlockPos pos = new BlockPos(line.get(0).getAsInt(), line.get(1).getAsInt(),
                             line.get(2).getAsInt());
-                    objects.containers.put(pos.asLong(), readRecords(line.get(3).getAsJsonArray()));
+                    objects.containers.put(pos.asLong(), readRecords(line.get(3).getAsJsonArray(), null, null));
                     objects.byChunk.computeIfAbsent(new ChunkPos(pos),
                             key -> new ArrayList<>()).add(pos.asLong());
                 }
@@ -389,7 +389,7 @@ public final class TimelineObjects extends SavedData {
             if (root.has("i")) {
                 for (JsonElement lineElement : root.getAsJsonArray("i")) {
                     JsonArray line = lineElement.getAsJsonArray();
-                    objects.items.put(line.get(0).getAsString(), readRecords(line.get(1).getAsJsonArray()));
+                    objects.items.put(line.get(0).getAsString(), readRecords(line.get(1).getAsJsonArray(), "", "0"));
                 }
             }
         } catch (RuntimeException e) {
@@ -398,7 +398,11 @@ public final class TimelineObjects extends SavedData {
         return objects;
     }
 
-    private static Records readRecords(JsonArray array) {
+    /**
+     * What came before the first record is always the same: nobody had looked
+     * into the container yet (null, so it is left alone), or the item was not there.
+     */
+    private static Records readRecords(JsonArray array, String before, String beforeExtra) {
         Records records = new Records();
         for (JsonElement element : array) {
             JsonArray row = element.getAsJsonArray();
@@ -406,7 +410,7 @@ public final class TimelineObjects extends SavedData {
                 continue;
             }
             records.add(row.get(0).getAsLong(), row.get(1).getAsString(), row.get(2).getAsString(),
-                    "", "");
+                    before, beforeExtra);
         }
         return records;
     }

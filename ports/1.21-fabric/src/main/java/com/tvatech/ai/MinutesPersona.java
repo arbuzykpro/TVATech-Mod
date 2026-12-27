@@ -48,6 +48,16 @@ public final class MinutesPersona {
 
     /** First match wins, so the specific ones come first. */
     private static final List<Note> NOTES = List.of(
+        note("\\bloom\\b", "Put the Temporal Loom on an Arc Reactor, with a Block of Chronovium two steps from the reactor on "
+            + "all four sides, and feed it chronovium ingots. TemPads within 24 blocks then need no batteries. Over 100 "
+            + "percent it explodes, unless you sneak and right-click it with an empty hand."),
+        note("alioth", "Alioth is the smoke monster of the Void. It eats whatever gets pruned, and it gets faster. Run for the "
+            + "exit; if it catches you, you wake up at home without your levels."),
+        note("\\bvoid\\b|(?:get|got|getting|am|was|were|been) pruned", "Whoever is pruned lands in the Void, full of wrecks with "
+            + "loot. Follow the arrow to the exit before Alioth gets you. To go yourself, set a Time Stick to prune, look at "
+            + "your feet and right-click twice."),
+        note("minutem[ae]n|outfit|uniform|(?:variant|mobius'?s?) (?:jacket|trousers|shoes|suit)", "TVA outfits: Minuteman armor "
+            + "is iron with chronovium, Mobius' suit is brown and gray wool, and the variant jacket is leather with orange dye."),
         note("arc ?reactor|reactor", "An Arc Reactor takes 5 chronovium ingots, 2 iron ingots, 1 amethyst shard and "
             + "1 redstone block. It powers a Mobius Mobile that is close by."),
         note("mobius mobile|mobile|phone", "The Mobius Mobile takes 4 chronovium ingots, 2 variant scanners, 2 amethyst "

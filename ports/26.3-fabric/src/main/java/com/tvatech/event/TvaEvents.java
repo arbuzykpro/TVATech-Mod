@@ -78,6 +78,7 @@ public final class TvaEvents {
             // Their door stays up for whoever is following.
             com.tvatech.system.TimedoorPortal.openerLeft(player.getUUID());
             com.tvatech.system.MissMinutes.clear(player.getUUID());
+            com.tvatech.system.TheVoid.clear(player.getUUID());
         });
         // Anything said with the Minutes prefix goes to Miss Minutes.
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) ->
@@ -119,8 +120,10 @@ public final class TvaEvents {
         ServerLifecycleEvents.SERVER_STARTED.register(TvaSelfTest::onServerStarted);
 
         // "Time of death" respawn.
-        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
-                com.tvatech.system.TvaPortalStyle.copy(oldPlayer, newPlayer));
+        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
+            com.tvatech.system.TvaPortalStyle.copy(oldPlayer, newPlayer);
+            com.tvatech.system.MinutesGrudge.copy(oldPlayer, newPlayer);
+        });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> respawnToAnchor(newPlayer));
     }
 
@@ -137,6 +140,7 @@ public final class TvaEvents {
         com.tvatech.system.TimeGlitch.tick(server);
         com.tvatech.system.Noodle.tick(server);
         // Time cells: prisoners drop and drop, and the clock burns hot.
+        com.tvatech.system.TheVoid.tick(server);
         com.tvatech.system.TimeCells.tick(server);
         // Collared creatures file where they stand, for the rewind.
         com.tvatech.system.TimeCollar.tick(server);
@@ -218,6 +222,12 @@ public final class TvaEvents {
         // ends up doing.
         if (player instanceof ServerPlayer serverPlayer) {
             TimelineItems.onContainerTouched(serverPlayer.level(), pos);
+        }
+
+        // Feeding or reading a Temporal Loom.
+        InteractionResult loom = com.tvatech.system.TemporalLoom.interact(player, level, pos, hand);
+        if (loom != InteractionResult.PASS) {
+            return loom;
         }
 
         // A Chrono Battery in either hand tops up the gadget in the other one.

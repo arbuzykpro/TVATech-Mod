@@ -49,8 +49,11 @@ public final class Pruning {
 
         if (living instanceof ServerPlayer victim) {
             // Removing a connected player would leave them a ghost in their own world.
-            sendHome(victim);
+            if (!TheVoid.send(victim)) {
+                sendHome(victim);
+            }
         } else {
+            TheVoid.remember(living);
             // DISCARDED removal = no death handling, therefore no drops and no XP.
             living.remove(Entity.RemovalReason.DISCARDED);
         }

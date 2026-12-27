@@ -33,7 +33,7 @@ public final class TvaMarksStore extends SavedData {
 
     public static final Stored<TvaMarksStore> TYPE = new Stored<>(
             TvaMarksStore::new,
-            (tag) -> TvaMarksStore.fromJson(tag.getString("data")));
+            (tag) -> TvaMarksStore.fromJson(com.tvatech.util.SavedText.get(tag, "data")));
 
     public static final String STORAGE_KEY = "tvatech_tempad_marks";
 
@@ -131,7 +131,7 @@ public final class TvaMarksStore extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag) {
-        tag.putString("data", toJson());
+        com.tvatech.util.SavedText.put(tag, "data", toJson());
         return tag;
     }
 }

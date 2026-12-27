@@ -119,7 +119,7 @@ public final class TimeGlitch {
             return;
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player == null || !player.isAlive()) {
+            if (player == null || !player.isAlive() || TheVoid.isIn(player)) {
                 continue;
             }
 

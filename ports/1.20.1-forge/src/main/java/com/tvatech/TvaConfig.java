@@ -31,6 +31,10 @@ public final class TvaConfig {
     public static boolean timeGlitchEnabled = true;
     /** Travelling on while badly time-sick can spaghettify you. */
     public static boolean noodleEnabled = true;
+    /** Pruned players land in the Void. When off they simply wake up at home. */
+    public static boolean voidEnabled = true;
+    /** An overfed Temporal Loom blows up. When off it only shuts down. */
+    public static boolean loomExplodes = true;
     public static boolean shiftWorldTime = true;
     public static int travelAnimationTicks = 30;
     public static int timeShiftHours = 6;
@@ -91,7 +95,9 @@ public final class TvaConfig {
                 portalCloseTicks = integer(json, "portalCloseTicks", portalCloseTicks);
                 JsonElement noodle = json.get("noodleEnabled");
                 noodleEnabled = noodle == null || !"false".equalsIgnoreCase(noodle.getAsString());
-                if (noodle == null) {
+                voidEnabled = toggle(json, "voidEnabled");
+                loomExplodes = toggle(json, "loomExplodes");
+                if (noodle == null || json.get("voidEnabled") == null || json.get("loomExplodes") == null) {
                     save();
                 }
             } else {
@@ -124,6 +130,8 @@ public final class TvaConfig {
             json.addProperty("portalOpenTicks", portalOpenTicks);
             json.addProperty("portalCloseTicks", portalCloseTicks);
             json.addProperty("noodleEnabled", noodleEnabled);
+            json.addProperty("voidEnabled", voidEnabled);
+            json.addProperty("loomExplodes", loomExplodes);
             Path parent = CONFIG_FILE.getParent();
             if (parent != null) {
                 Files.createDirectories(parent);
@@ -133,6 +141,12 @@ public final class TvaConfig {
         } catch (Exception ignored) {
             // Runtime changes still apply even if the config directory is read-only.
         }
+    }
+
+    /** On, unless it says false. */
+    private static boolean toggle(JsonObject json, String key) {
+        JsonElement value = json.get(key);
+        return value == null || !value.isJsonPrimitive() || !"false".equalsIgnoreCase(value.getAsString());
     }
 
     private static String string(JsonObject json, String key, String fallback) {

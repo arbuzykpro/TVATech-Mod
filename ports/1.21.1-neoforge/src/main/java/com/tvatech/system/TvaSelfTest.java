@@ -50,6 +50,12 @@ public final class TvaSelfTest {
         checkMinutesFacts();
         checkMinutesRecipes(server);
         checkReplyOrder();
+        checkManners(server);
+        checkLoom(server);
+        checkVoid(server);
+        checkOutfits(server);
+        checkNewNotes();
+        checkLongText();
         checkNoodle(server);
         checkSickness(server);
         checkTimeDoor(server);
@@ -1296,6 +1302,221 @@ private static void checkFieldManual() {
     }
 
     // ------------------------------------------------------------------
+
+    // ------------------------------------------------------------------
+    // 5.0.0: manners, the Loom, the Void, outfits
+    // ------------------------------------------------------------------
+
+    private static void checkManners(MinecraftServer server) {
+        String[] rude = {"you are stupid", "you're so dumb", "shut up", "i hate you", "stupid", "ugly clock", "you suck",
+                "ur annoying", "go away", "you are the worst", "why are you so useless", "stupid clock", "your jokes are lame"};
+        String[] polite = {"how do i kill the stupid zombies", "you are not stupid", "is a bad omen dangerous?", "i am dumb",
+                "how do i craft a tempad", "what is the worst biome", "my base is ugly", "tell me a joke", "hi", "i'm bored",
+                "how old are you", "why is my portal broken", "can you find me a trash can", "you're the best", "i don't hate you",
+                "how do you fix a broken sword", "do you like old maps", "i fell off a bad cliff", "the creeper was annoying"};
+        StringBuilder wrong = new StringBuilder();
+        for (String line : rude) {
+            if (com.tvatech.ai.MinutesTemper.insult(line) < 0) {
+                wrong.append(" [missed: ").append(line).append(']');
+            }
+        }
+        for (String line : polite) {
+            if (com.tvatech.ai.MinutesTemper.insult(line) >= 0) {
+                wrong.append(" [took offence: ").append(line).append(']');
+            }
+        }
+        if (!wrong.isEmpty()) {
+            LOGGER.info("  manners:{}", wrong);
+        }
+        report("Miss Minutes can tell rude from polite", wrong.isEmpty());
+
+        ServerPlayer player = mockPlayer(server);
+        if (player == null) {
+            report("rudeness earns pranks and sorry ends them", false);
+            return;
+        }
+        boolean offended = MinutesGrudge.hear(player, "you are stupid") != null && MinutesGrudge.cross(player) == 3;
+        for (int i = 0; i < 9; i++) {
+            player.getInventory().setItem(i, new ItemStack(ModContent.CHRONOVIUM_INGOT.get(), i + 1));
+        }
+        for (int round = 0; round < 40; round++) {
+            for (int kind = 0; kind < MinutesGrudge.PRANKS; kind++) {
+                MinutesGrudge.prank(player, kind);
+            }
+        }
+        int kept = 0;
+        for (int i = 0; i < 9; i++) {
+            kept += player.getInventory().getItem(i).getCount();
+        }
+        report("her pranks never lose or hurt anything", kept == 45 && player.getHealth() == player.getMaxHealth());
+        boolean calm = MinutesGrudge.hear(player, "ok sorry") != null && MinutesGrudge.cross(player) == 0;
+        report("rudeness earns pranks and sorry ends them", offended && calm
+                && MinutesGrudge.hear(player, "how do i craft a tempad") == null);
+    }
+
+    private static void checkLoom(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        ServerPlayer player = mockPlayer(server);
+        BlockPos pos = new BlockPos(40, 250, 40);
+        level.getChunk(pos);
+        level.setBlock(pos, ModContent.TEMPORAL_LOOM.get().defaultBlockState(), 3);
+        if (player == null || !(level.getBlockEntity(pos) instanceof com.tvatech.block.TemporalLoomBlockEntity loom)) {
+            report("the Temporal Loom can be placed", false);
+            return;
+        }
+        player.setPos(42.5, 250, 40.5);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                new ItemStack(ModContent.CHRONOVIUM_INGOT.get(), 20));
+        boolean unbuilt = !TemporalLoom.isBuilt(level, pos);
+        feedLoom(player, level, pos, 1);
+        report("an unfinished Loom takes no chronovium", unbuilt && loom.fuel() == 0);
+
+        level.setBlock(pos.below(), ModContent.ARC_REACTOR.get().defaultBlockState(), 3);
+        for (int[] c : new int[][]{{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
+            level.setBlock(pos.offset(c[0], -1, c[1]), ModContent.CHRONOVIUM_BLOCK.get().defaultBlockState(), 3);
+        }
+        int batteries = TimeTravel.batteryCount(player);
+        boolean before = TemporalLoom.powers(player);
+        feedLoom(player, level, pos, 5);
+        TemporalLoom.tick(level, pos, loom);
+        boolean lit = level.getBlockState(pos).getValue(com.tvatech.block.TemporalLoomBlock.LIT);
+        report("a fed Loom runs and powers gadgets nearby", !before && lit && TemporalLoom.percent(loom.fuel()) == 50
+                && TemporalLoom.powers(player) && TimeTravel.consumeBatteries(player, 3)
+                && TimeTravel.batteryCount(player) == batteries);
+        player.setPos(140.5, 250, 40.5);
+        report("the Loom's power has a limit", !TemporalLoom.powers(player));
+        player.setPos(42.5, 250, 40.5);
+
+        feedLoom(player, level, pos, 6);
+        TemporalLoom.tick(level, pos, loom);
+        boolean warned = loom.fuse() > 0;
+        loom.set(TemporalLoom.SAFE / 2, loom.fuse());
+        TemporalLoom.tick(level, pos, loom);
+        report("an overfed Loom warns first and calms down again", warned && loom.fuse() == 0);
+        loom.set(TemporalLoom.SAFE * 2, 0);
+        for (int i = 0; i <= TemporalLoom.FUSE; i++) {
+            if (level.getBlockEntity(pos) == loom) {
+                TemporalLoom.tick(level, pos, loom);
+            }
+        }
+        report("ignore the warning and it goes boom", !level.getBlockState(pos).is(ModContent.TEMPORAL_LOOM.get()));
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.removeBlock(pos.offset(dx, -1, dz), false);
+            }
+        }
+        level.removeBlock(pos, false);
+    }
+
+    private static void feedLoom(ServerPlayer player, ServerLevel level, BlockPos pos, int times) {
+        for (int i = 0; i < times; i++) {
+            TemporalLoom.interact(player, level, pos, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+    }
+
+    private static void checkVoid(MinecraftServer server) {
+        ServerLevel level = server.getLevel(TheVoid.VOID);
+        report("the Void exists", level != null);
+        if (level == null) {
+            return;
+        }
+        long start = System.nanoTime();
+        int loot = 0;
+        int solid = 0;
+        int columns = 0;
+        for (int cx = 0; cx < 9; cx++) {
+            for (int cz = 0; cz < 9; cz++) {
+                level.getChunk(cx, cz);
+                VoidLand.shape(level, cx, cz);
+                for (int x = cx * 16; x < cx * 16 + 16; x++) {
+                    for (int z = cz * 16; z < cz * 16 + 16; z++) {
+                        columns++;
+                        if (!level.getBlockState(new BlockPos(x, VoidLand.BASE - 2, z)).isAir()) {
+                            solid++;
+                        }
+                        for (int y = VoidLand.BASE; y < VoidLand.BASE + 26; y++) {
+                            if (level.getBlockEntity(new BlockPos(x, y, z)) instanceof net.minecraft.world.Container barrel
+                                    && !barrel.isEmpty()) {
+                                loot++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        LOGGER.info("  the Void: {} loot barrels in 81 chunks, {} ms", loot, (System.nanoTime() - start) / 1_000_000);
+        report("the Void has ground everywhere and loot to find", solid == columns && loot >= 10);
+        report("a shaped chunk is left alone", !VoidLand.shape(level, 4, 4));
+        report("the arrow points the right way", TheVoid.arrow(0.0F, 0, 10).equals("\u2191")
+                && TheVoid.arrow(0.0F, -10, 0).equals("\u2192") && TheVoid.arrow(90.0F, -10, 0).equals("\u2191")
+                && TheVoid.arrow(0.0F, 0, -10).equals("\u2193"));
+    }
+
+    private static void checkNewNotes() {
+        report("Miss Minutes knows the Void, the Loom and the outfits",
+                contains("what is the void", "Alioth") && contains("who is alioth", "smoke")
+                        && contains("how do i build the temporal loom", "Arc Reactor")
+                        && contains("what happens when i get pruned", "Void")
+                        && contains("where do i get a mobius jacket", "wool")
+                        && contains("how do i craft a time stick", "chrono battery"));
+    }
+
+    private static void checkOutfits(MinecraftServer server) {
+        ServerPlayer player = mockPlayer(server);
+        if (player == null) {
+            report("outfits can be worn", false);
+            return;
+        }
+        var slots = java.util.Map.of(
+                ModContent.MINUTEMAN_HELMET.get(), net.minecraft.world.entity.EquipmentSlot.HEAD,
+                ModContent.MINUTEMAN_CHESTPLATE.get(), net.minecraft.world.entity.EquipmentSlot.CHEST,
+                ModContent.MOBIUS_JACKET.get(), net.minecraft.world.entity.EquipmentSlot.CHEST,
+                ModContent.VARIANT_JACKET.get(), net.minecraft.world.entity.EquipmentSlot.CHEST,
+                ModContent.MINUTEMAN_LEGGINGS.get(), net.minecraft.world.entity.EquipmentSlot.LEGS,
+                ModContent.MOBIUS_TROUSERS.get(), net.minecraft.world.entity.EquipmentSlot.LEGS,
+                ModContent.MINUTEMAN_BOOTS.get(), net.minecraft.world.entity.EquipmentSlot.FEET,
+                ModContent.MOBIUS_SHOES.get(), net.minecraft.world.entity.EquipmentSlot.FEET);
+        boolean right = true;
+        for (var entry : slots.entrySet()) {
+            right &= player.getEquipmentSlotForItem(new ItemStack(entry.getKey())) == entry.getValue();
+        }
+        report("outfits can be worn", right);
+    }
+
+    // >>long text
+    /** A big world's history has to survive a trip to the disk. */
+    private static void checkLongText() {
+        String text = "chest \u20ac ".repeat(30000);
+        boolean same = false;
+        try {
+            var tag = new net.minecraft.nbt.CompoundTag();
+            com.tvatech.util.SavedText.put(tag, "data", text);
+            var file = new java.io.ByteArrayOutputStream();
+            net.minecraft.nbt.NbtIo.write(tag, new java.io.DataOutputStream(file));
+            var back = net.minecraft.nbt.NbtIo.read(new java.io.DataInputStream(
+                    new java.io.ByteArrayInputStream(file.toByteArray())));
+            same = text.equals(com.tvatech.util.SavedText.get(back, "data"));
+            var old = new net.minecraft.nbt.CompoundTag();
+            old.putString("data", "{}");
+            back = old;
+            same &= "{}".equals(com.tvatech.util.SavedText.get(back, "data"));
+        } catch (java.io.IOException | RuntimeException e) {
+            LOGGER.info("  long text: {}", e.toString());
+        }
+        report("a long history survives saving, and old saves still load", same);
+
+        TimelineObjects chests = new TimelineObjects();
+        net.minecraft.core.BlockPos chest = new net.minecraft.core.BlockPos(1, 64, 1);
+        chests.recordContainerRaw(chest.asLong(), 50, "full", chest);
+        chests.recordItem("item", 50, true, "stack", "1,2,3");
+        TimelineObjects again = TimelineObjects.fromJson(chests.toJson());
+        report("a chest nobody had opened yet is left alone after a restart",
+                again.containerContents(chest.asLong(), 10) == null
+                        && "full".equals(again.containerContents(chest.asLong(), 60)));
+        report("a dropped item is not there before it was dropped",
+                !again.itemAlive("item", 10) && again.itemAlive("item", 60) && !chests.itemAlive("item", 10));
+    }
+    // <<long text
 
     private static void report(String name, boolean ok) {
         LOGGER.info("  [{}] {}", ok ? "PASS" : "FAIL", name);

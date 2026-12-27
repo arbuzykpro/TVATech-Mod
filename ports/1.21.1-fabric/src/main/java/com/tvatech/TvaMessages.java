@@ -23,6 +23,16 @@ public final class TvaMessages {
                 .append(Component.translatable("tvatech." + key, args));
     }
 
+    /** "[TVA] " and a line from the language file. */
+    public static MutableComponent tell(String key, Object... args) {
+        return msg(key, args);
+    }
+
+    /** The line on its own. */
+    public static MutableComponent plain(String key, Object... args) {
+        return Component.translatable("tvatech." + key, args);
+    }
+
     public static MutableComponent pinned(String coords) {
         return msg("message.pinned", coords);
     }

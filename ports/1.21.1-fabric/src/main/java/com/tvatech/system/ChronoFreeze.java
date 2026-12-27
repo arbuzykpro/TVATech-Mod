@@ -142,7 +142,7 @@ public final class ChronoFreeze {
             TvaFeedback.actionBar(player, TvaMessages.noMobile());
             return false;
         }
-        if (TimeTravel.batteryCount(player) < TvaConfig.freezeCost) {
+        if (!TimeTravel.hasPower(player, TvaConfig.freezeCost)) {
             TvaFeedback.actionBar(player, TvaMessages.outOfCharge());
             return false;
         }

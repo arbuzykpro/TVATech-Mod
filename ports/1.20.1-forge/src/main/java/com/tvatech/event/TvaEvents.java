@@ -176,6 +176,7 @@ public final class TvaEvents {
         TimedoorPortal.tick(server);
         TimeGlitch.tick(server);
         Noodle.tick(server);
+        com.tvatech.system.TheVoid.tick(server);
         TimeCells.tick(server);
         TimeCollar.tick(server);
         ResetCharges.tick(server);
@@ -223,6 +224,7 @@ public final class TvaEvents {
             TemporalTravelFX.cancel(player2.getUUID());
             TimedoorPortal.openerLeft(player2.getUUID());
             MissMinutes.clear(player2.getUUID());
+            com.tvatech.system.TheVoid.clear(player2.getUUID());
         }
     }
 
@@ -246,6 +248,7 @@ public final class TvaEvents {
     public static void onClone(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer from && event.getEntity() instanceof ServerPlayer to) {
             com.tvatech.system.TvaPortalStyle.copy(from, to);
+            com.tvatech.system.MinutesGrudge.copy(from, to);
         }
     }
 
@@ -364,6 +367,12 @@ public final class TvaEvents {
         if (player instanceof ServerPlayer) {
             serverPlayer = (ServerPlayer)player;
             TimelineItems.onContainerTouched(serverPlayer.serverLevel(), pos);
+        }
+
+        // Feeding or reading a Temporal Loom.
+        InteractionResult loom = com.tvatech.system.TemporalLoom.interact(player, level, pos, hand);
+        if (loom != InteractionResult.PASS) {
+            return loom;
         }
         if (player.isShiftKeyDown() && TvaEvents.tryChargeFromHand(player, hand, pos)) {
             return InteractionResult.SUCCESS;

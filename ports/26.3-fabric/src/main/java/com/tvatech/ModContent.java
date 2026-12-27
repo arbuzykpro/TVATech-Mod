@@ -110,6 +110,22 @@ public final class ModContent {
                             .create(com.tvatech.block.ResetChargeBlockEntity::new, RESET_CHARGE.get())
                             .build()));
 
+    /** The heart of the machine that powers gadgets around it. */
+    public static final Reg<Block> TEMPORAL_LOOM = block("temporal_loom",
+            new com.tvatech.block.TemporalLoomBlock(BlockBehaviour.Properties.of()
+                    .setId(blockKey("temporal_loom"))
+                    .mapColor(MapColor.GOLD)
+                    .strength(4.0F, 8.0F)
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> state.getValue(com.tvatech.block.TemporalLoomBlock.LIT) ? 15 : 0)
+                    .noOcclusion()));
+
+    public static final Reg<net.minecraft.world.level.block.entity.BlockEntityType<com.tvatech.block.TemporalLoomBlockEntity>> TEMPORAL_LOOM_BE_TYPE =
+            new Reg<>(Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("temporal_loom"),
+                    net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
+                            .create(com.tvatech.block.TemporalLoomBlockEntity::new, TEMPORAL_LOOM.get())
+                            .build()));
+
     // --- TVA office furniture ---------------------------------------------
 
     /** A wall-mounted terminal: the amber scrolling screens of the Vault. */
@@ -273,6 +289,27 @@ public final class ModContent {
     public static final Reg<Item> RESET_CHARGE_ITEM = item("reset_charge",
             new com.tvatech.item.ResetChargeItem(RESET_CHARGE.get(),
                     new Item.Properties().setId(itemKey("reset_charge")).stacksTo(16)));
+    // --- outfits ---
+    public static final Reg<Item> MINUTEMAN_HELMET = item("minuteman_helmet",
+            com.tvatech.item.TvaOutfits.minutemanHelmet(new Item.Properties().setId(itemKey("minuteman_helmet"))));
+    public static final Reg<Item> MINUTEMAN_CHESTPLATE = item("minuteman_chestplate",
+            com.tvatech.item.TvaOutfits.minutemanChestplate(new Item.Properties().setId(itemKey("minuteman_chestplate"))));
+    public static final Reg<Item> MINUTEMAN_LEGGINGS = item("minuteman_leggings",
+            com.tvatech.item.TvaOutfits.minutemanLeggings(new Item.Properties().setId(itemKey("minuteman_leggings"))));
+    public static final Reg<Item> MINUTEMAN_BOOTS = item("minuteman_boots",
+            com.tvatech.item.TvaOutfits.minutemanBoots(new Item.Properties().setId(itemKey("minuteman_boots"))));
+    public static final Reg<Item> MOBIUS_JACKET = item("mobius_jacket",
+            com.tvatech.item.TvaOutfits.mobiusJacket(new Item.Properties().setId(itemKey("mobius_jacket"))));
+    public static final Reg<Item> MOBIUS_TROUSERS = item("mobius_trousers",
+            com.tvatech.item.TvaOutfits.mobiusTrousers(new Item.Properties().setId(itemKey("mobius_trousers"))));
+    public static final Reg<Item> MOBIUS_SHOES = item("mobius_shoes",
+            com.tvatech.item.TvaOutfits.mobiusShoes(new Item.Properties().setId(itemKey("mobius_shoes"))));
+    public static final Reg<Item> VARIANT_JACKET = item("variant_jacket",
+            com.tvatech.item.TvaOutfits.variantJacket(new Item.Properties().setId(itemKey("variant_jacket"))));
+
+    public static final Reg<Item> TEMPORAL_LOOM_ITEM = item("temporal_loom",
+            new BlockItem(TEMPORAL_LOOM.get(), new Item.Properties().setId(itemKey("temporal_loom")).stacksTo(16).rarity(Rarity.RARE)));
+
     public static final Reg<Item> TIME_DOOR_ITEM = item("time_door",
             new BlockItem(TIME_DOOR.get(), new Item.Properties().setId(itemKey("time_door")).stacksTo(16)));
 
@@ -313,6 +350,16 @@ public final class ModContent {
                     com.tvatech.entity.MinutesEntity.buildType()
                             .build(com.tvatech.entity.TvaPortalEntity.key("minutes"))));
 
+    public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.LoomEntity>> LOOM =
+            new Reg<>(Registry.register(BuiltInRegistries.ENTITY_TYPE, id("loom"),
+                    com.tvatech.entity.LoomEntity.buildType()
+                            .build(com.tvatech.entity.TvaPortalEntity.key("loom"))));
+
+    public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.AliothEntity>> ALIOTH =
+            new Reg<>(Registry.register(BuiltInRegistries.ENTITY_TYPE, id("alioth"),
+                    com.tvatech.entity.AliothEntity.buildType()
+                            .build(com.tvatech.entity.TvaPortalEntity.key("alioth"))));
+
     /** Stands in for a player who is being spaghettified. */
     public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.NoodleEntity>> NOODLE =
             new Reg<>(Registry.register(BuiltInRegistries.ENTITY_TYPE, id("noodle"),
@@ -337,6 +384,17 @@ public final class ModContent {
                         output.accept(RAW_CHRONOVIUM.get());
                         output.accept(CHRONOVIUM_INGOT.get());
                         output.accept(ARC_REACTOR_ITEM.get());
+                        output.accept(TIME_STICK.get());
+                        output.accept(RESET_CHARGE_ITEM.get());
+                        output.accept(TEMPORAL_LOOM_ITEM.get());
+                        output.accept(MINUTEMAN_HELMET.get());
+                        output.accept(MINUTEMAN_CHESTPLATE.get());
+                        output.accept(MINUTEMAN_LEGGINGS.get());
+                        output.accept(MINUTEMAN_BOOTS.get());
+                        output.accept(MOBIUS_JACKET.get());
+                        output.accept(MOBIUS_TROUSERS.get());
+                        output.accept(MOBIUS_SHOES.get());
+                        output.accept(VARIANT_JACKET.get());
                         output.accept(CHRONOVIUM_BLOCK_ITEM.get());
                         output.accept(CHRONOVIUM_ORE_ITEM.get());
                         output.accept(DEEPSLATE_CHRONOVIUM_ORE_ITEM.get());

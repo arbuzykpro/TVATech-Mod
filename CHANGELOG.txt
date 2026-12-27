@@ -1,5 +1,19 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+5.0.0 (all active versions)
+- The Void: getting pruned no longer just sends you home. You land in a purple wasteland full of wrecks from dead timelines, with loot barrels in them. Pruned mobs turn up there too. Find the glowing door to get out; the arrow above your hotbar points at it.
+- Alioth: a giant smoke monster that hunts you in the Void and gets faster the longer you stay. If it eats you, you wake up at home with all your items, but without your levels and almost out of health.
+- No TemPad, doors or Miss Minutes tricks get you out of the Void. To go in on purpose: set the Time Stick to prune, look at your feet and right-click twice. Admins can use /tva void.
+- Temporal Loom: a machine that powers TemPads and other gadgets for free within 24 blocks. Put it on an Arc Reactor with a Block of Chronovium two steps away on all four sides, and feed it chronovium ingots (6 minutes each, 10 at most). Feed it more and it explodes after 12 seconds, unless you sneak and right-click it with an empty hand.
+- TVA outfits: Minuteman armor, the Mobius suit and Loki's variant jacket. All craftable.
+- Be nice to Miss Minutes. If you are rude to her, she remembers it and pulls harmless pranks on you until you say sorry ('mm sorry').
+- She also knows about the Loom, the Void, Alioth and the outfits, and the field manual has new pages about them.
+- Fixed: in worlds with a lot of history, the mod's memory of chests, dropped items and changed blocks could be lost when the world was saved.
+- Fixed: after a restart, travelling back to before a chest was first opened showed it empty.
+- Fixed: the Time Stick and the Reset Charge were missing from the creative tab on 26.3 Fabric.
+- Off switches: voidEnabled and loomExplodes in config/tvatech.json (on 26.3 Forge, in the mod's own config file).
+- The server and all players need 5.0.0.
+
 4.3.0 (all active versions)
 - The TVA is rebuilt from scratch: a huge vaulted hall with a clock in the floor, the three Time-Keepers, and a window over a whole city.
 - Four floors of rooms to explore: courtroom, time theater, ticket office, offices, cafeteria, archive, armory, evidence room, lounge, timeline monitors, and a new reset room underground.

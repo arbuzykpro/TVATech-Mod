@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "tvatech:mobius"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "tvatech:mobius"
+      }
+    ]
+  }
+}

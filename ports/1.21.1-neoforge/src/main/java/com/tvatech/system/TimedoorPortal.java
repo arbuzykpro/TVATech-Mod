@@ -147,6 +147,9 @@ public final class TimedoorPortal {
      * @return true if a door went up, false if there was no room for one
      */
     public static boolean open(ServerPlayer player, Destination destination) {
+        if (TheVoid.blocks(player)) {
+            return false;
+        }
         // Building a door means reaching for the TemPad again; that is the
         // one gesture a time cell respects, so it lets its prisoner go.
         TimeCells.release(player.getUUID());

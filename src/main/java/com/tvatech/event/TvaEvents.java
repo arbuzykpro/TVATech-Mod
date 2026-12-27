@@ -71,6 +71,7 @@ public final class TvaEvents {
             com.tvatech.system.TimeGlitch.tick(event.server());
             com.tvatech.system.Noodle.tick(event.server());
             // Time cells: prisoners drop and drop, and the clock burns hot.
+            com.tvatech.system.TheVoid.tick(event.server());
             com.tvatech.system.TimeCells.tick(event.server());
             // Collared creatures file where they stand, for the rewind.
             com.tvatech.system.TimeCollar.tick(event.server());
@@ -113,6 +114,7 @@ public final class TvaEvents {
             com.tvatech.system.TimedoorPortal.openerLeft(event.getEntity().getUUID());
             // Nor may Miss Minutes on a mid-orientation exit.
             com.tvatech.system.MissMinutes.clear(event.getEntity().getUUID());
+            com.tvatech.system.TheVoid.clear(event.getEntity().getUUID());
         });
         PlayerEvent.PlayerChangedDimensionEvent.BUS.addListener(event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
@@ -230,7 +232,8 @@ public final class TvaEvents {
         CompoundTag clone = newPlayer.getPersistentData();
         String[] keys = {"tva_marks", "tva_eot_x", "tva_eot_y", "tva_eot_z", "tva_eot_dim",
                 "tva_anchor", "tva_charge_tempad", "tva_freeze_cooldown",
-                "tva_portal_color", "tva_portal_cell_color", "tva_portal_motion"};
+                "tva_portal_color", "tva_portal_cell_color", "tva_portal_motion",
+                "tva_grudge", "tva_grudge_times", "tva_grudge_word", "tva_grudge_day"};
         for (String key : keys) {
             if (original.contains(key)) {
                 clone.put(key, original.get(key).copy());
@@ -286,6 +289,13 @@ public final class TvaEvents {
         // ends up doing.
         if (player instanceof ServerPlayer serverPlayer) {
             TimelineItems.onContainerTouched(serverPlayer.level(), pos);
+        }
+
+        // Feeding or reading a Temporal Loom.
+        InteractionResult loom = com.tvatech.system.TemporalLoom.interact(player, level, pos, hand);
+        if (loom != InteractionResult.PASS) {
+            event.setCancellationResult(loom);
+            return true;
         }
 
         // A Chrono Battery in either hand tops up the gadget in the other one.

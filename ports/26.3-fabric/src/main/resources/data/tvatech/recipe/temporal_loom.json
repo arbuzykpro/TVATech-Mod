@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "tvatech:chronovium_ingot",
+    "S": "minecraft:string",
+    "L": "minecraft:loom",
+    "A": "tvatech:arc_reactor"
+  },
+  "pattern": [
+    "CSC",
+    "SLS",
+    "CAC"
+  ],
+  "result": {
+    "id": "tvatech:temporal_loom",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "tvatech:chronovium_ingot"
+  },
+  "pattern": [
+    "ICI",
+    "I I",
+    "I I"
+  ],
+  "result": {
+    "id": "tvatech:minuteman_leggings",
+    "count": 1
+  }
+}

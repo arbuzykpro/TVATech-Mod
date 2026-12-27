@@ -156,7 +156,7 @@ final class MinutesSkills {
         if (level.dimension() == net.minecraft.world.level.Level.OVERWORLD && (hour >= 19 || hour < 6)) {
             return "It's night, hon. Get to a bed or behind a door before something with no paperwork finds you.";
         }
-        if (TimeTravel.batteryCount(player) == 0) {
+        if (!TimeTravel.hasPower(player, 1)) {
             return "You're fit as a fiddle, sug, but you've no chrono batteries. Craft a couple before your next trip.";
         }
         return "You're healthy, fed and charged, hon. Pick a mark and go cause a little trouble. I'll file it.";
