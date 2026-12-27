@@ -51,6 +51,9 @@ public final class MinutesPersona {
         note("\\bloom\\b", "Put the Temporal Loom on an Arc Reactor, with a Block of Chronovium two steps from the reactor on "
             + "all four sides, and feed it chronovium ingots. TemPads within 24 blocks then need no batteries. Over 100 "
             + "percent it explodes, unless you sneak and right-click it with an empty hand."),
+        note("(?:where|find|work for|job from).*mobius(?!'?s? ?(?:mobile|jacket|trousers|shoes|suit))|variant hunt|hunt(?:ing)? variants?|catch (?:a )?variants?|\\bcases\\b|merits?\\b", "Ask Mobius for a case in "
+            + "the big hall of the TVA. Follow your Variant Scanner, hit the variant until it sits down, put a Time Collar "
+            + "on it, and bring it to the courtroom. Cases pay merits, and Mobius sells gear for them."),
         note("alioth", "Alioth is the smoke monster of the Void. It eats whatever gets pruned, and it gets faster. Run for the "
             + "exit; if it catches you, you wake up at home without your levels."),
         note("\\bvoid\\b|(?:get|got|getting|am|was|were|been) pruned", "Whoever is pruned lands in the Void, full of wrecks with "

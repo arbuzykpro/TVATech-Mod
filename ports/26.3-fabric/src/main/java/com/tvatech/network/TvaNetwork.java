@@ -41,6 +41,7 @@ public final class TvaNetwork {
         PayloadTypeRegistry.clientboundPlay().register(OpenMobilePayload.TYPE, OpenMobilePayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(OpenTemPadMenuPayload.TYPE, OpenTemPadMenuPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(MinutesPayload.TYPE, MinutesPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(CaseFilePayload.TYPE, CaseFilePayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(OpenResetChargeMenuPayload.TYPE, OpenResetChargeMenuPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(MinutesThinkPayload.TYPE, MinutesThinkPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(MinutesThoughtPayload.TYPE, MinutesThoughtPayload.CODEC);
@@ -79,6 +80,9 @@ public final class TvaNetwork {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
                 MinutesPayload.TYPE, (payload, context) ->
                         context.client().execute(() -> com.tvatech.client.TvaClient.minutesSay(payload)));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                CaseFilePayload.TYPE, (payload, context) ->
+                        context.client().execute(() -> com.tvatech.client.TvaClient.openCaseFile(payload)));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
                 OpenResetChargeMenuPayload.TYPE, (payload, context) ->
                         context.client().execute(() -> com.tvatech.client.TvaClient.openResetChargeMenu(payload)));
@@ -150,6 +154,22 @@ public final class TvaNetwork {
         public static final StreamCodec<RegistryFriendlyByteBuf, MinutesPayload> CODEC = StreamCodec.of(
                 (buf, value) -> buf.writeUtf(value.line, 256),
                 buf -> new MinutesPayload(buf.readUtf(256)));
+
+        @Override
+        public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Server -> client: a page of the case file, as numbers with commas between them. */
+    public record CaseFilePayload(String text) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<CaseFilePayload> TYPE =
+                new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(TVATech.MODID, "case_file"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, CaseFilePayload> CODEC = StreamCodec.of(
+                (buf, value) -> buf.writeUtf(value.text, 256),
+                buf -> new CaseFilePayload(buf.readUtf(256)));
 
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

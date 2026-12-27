@@ -10,6 +10,7 @@ TVA Tech is a Minecraft mod that brings the technology of Marvel's *Loki* series
 - **TemPad:** save places as marks and open a door to any of them, at the day and hour you choose.
 - **Portals:** animated doors with your own color, animation and speed.
 - **Miss Minutes:** start a chat message with `mm` to talk to her. She knows every crafting recipe in your game. `mm brain` adds an optional AI that runs on your own PC (a smart one or a small one for weak PCs).
+- **The TVA and variant hunts:** a whole building with people in it. Take a case from Mobius, catch the variant, bring it to court and give the verdict.
 - **Time sickness:** too many trips can make you slip through time, or turn you into noodles. Three water bottles cure it.
 - **More gadgets:** Mobius Mobile, Time Stick, Time Collar, Reset Charge, Variant Scanner, Arc Reactor.
 

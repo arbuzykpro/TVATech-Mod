@@ -75,6 +75,8 @@ public final class TvaNetwork {
 
         registrar.playToClient(MinutesPayload.TYPE, MinutesPayload.CODEC, (payload, context) ->
                 context.enqueueWork(() -> com.tvatech.client.TvaClient.minutesSay(payload)));
+        registrar.playToClient(CaseFilePayload.TYPE, CaseFilePayload.CODEC, (payload, context) ->
+                context.enqueueWork(() -> com.tvatech.client.TvaClient.openCaseFile(payload)));
 
         registrar.playToServer(MinutesThoughtPayload.TYPE, MinutesThoughtPayload.CODEC, (payload, context) ->
                 context.enqueueWork(() ->
@@ -153,6 +155,22 @@ public final class TvaNetwork {
         public static final StreamCodec<RegistryFriendlyByteBuf, MinutesPayload> CODEC = StreamCodec.of(
                 (buf, value) -> buf.writeUtf(value.line, 256),
                 buf -> new MinutesPayload(buf.readUtf(256)));
+
+        @Override
+        public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Server -> client: a page of the case file, as numbers with commas between them. */
+    public record CaseFilePayload(String text) implements CustomPacketPayload {
+
+        public static final CustomPacketPayload.Type<CaseFilePayload> TYPE =
+                new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(TVATech.MODID, "case_file"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, CaseFilePayload> CODEC = StreamCodec.of(
+                (buf, value) -> buf.writeUtf(value.text, 256),
+                buf -> new CaseFilePayload(buf.readUtf(256)));
 
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

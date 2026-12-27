@@ -167,6 +167,8 @@ public final class TvaEvents {
         TimeGlitch.tick(server);
         Noodle.tick(server);
         com.tvatech.system.TheVoid.tick(server);
+        com.tvatech.system.TvaStaff.tick(server);
+        com.tvatech.system.VariantHunts.tick(server);
         TimeCells.tick(server);
         TimeCollar.tick(server);
         ResetCharges.tick(server);
@@ -212,6 +214,7 @@ public final class TvaEvents {
             TimedoorPortal.openerLeft(player2.getUUID());
             MissMinutes.clear(player2.getUUID());
             com.tvatech.system.TheVoid.clear(player2.getUUID());
+            com.tvatech.system.VariantHunts.clear(player2.getUUID());
         }
     }
 
@@ -236,6 +239,7 @@ public final class TvaEvents {
         if (event.getOriginal() instanceof ServerPlayer from && event.getEntity() instanceof ServerPlayer to) {
             com.tvatech.system.TvaPortalStyle.copy(from, to);
             com.tvatech.system.MinutesGrudge.copy(from, to);
+            com.tvatech.system.VariantHunts.copy(from, to);
         }
     }
 
@@ -414,6 +418,10 @@ public final class TvaEvents {
     }
 
     private static InteractionResult interactEntity(Player player, Level level, InteractionHand hand, Entity target) {
+        InteractionResult person = com.tvatech.system.VariantHunts.interact(player, hand, target);
+        if (person != InteractionResult.PASS) {
+            return person;
+        }
         ServerPlayer serverPlayer;
         ServerPlayer agent;
         ItemStack stack = player.getItemInHand(hand);

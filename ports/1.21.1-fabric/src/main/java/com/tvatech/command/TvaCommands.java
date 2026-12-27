@@ -59,6 +59,14 @@ public final class TvaCommands {
                             }
                             return 1;
                         })));
+        // The buttons on Mobius' desk and in court. Open to everybody; the server checks each one.
+        dispatcher.register(Commands.literal("tvacase")
+                .then(Commands.argument("what", StringArgumentType.word())
+                        .executes(ctx -> caseFile(ctx.getSource(), StringArgumentType.getString(ctx, "what"), -1))
+                        .then(Commands.argument("number", IntegerArgumentType.integer(0, 99))
+                                .executes(ctx -> caseFile(ctx.getSource(), StringArgumentType.getString(ctx, "what"),
+                                        IntegerArgumentType.getInteger(ctx, "number"))))));
+
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("tva")
                 .requires(source -> source.hasPermission(2));
 
@@ -142,6 +150,14 @@ public final class TvaCommands {
     // ------------------------------------------------------------------
     // Implementations
     // ------------------------------------------------------------------
+
+    private static int caseFile(CommandSourceStack source, String what, int number) {
+        ServerPlayer player = source.getPlayer();
+        if (player != null) {
+            com.tvatech.system.VariantHunts.act(player, what, number);
+        }
+        return 1;
+    }
 
     private static int give(CommandSourceStack source, String what, int count) {
         ServerPlayer player = source.getPlayer();

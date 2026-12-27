@@ -641,8 +641,8 @@ final class TvaBuilding {
         r.fill(4, 2, 30, 15, 2, 33, DARK);
         r.fill(4, 2, 29, 15, 3, 29, WOOD);
         r.fill(4, 4, 29, 15, 4, 29, "dark_oak_slab");
-        r.fill(8, 2, 28, 11, 4, 28, WOOD);
-        r.fill(8, 5, 28, 11, 5, 28, "dark_oak_slab");
+        r.fill(8, 2, 28, 11, 3, 28, WOOD);
+        r.fill(8, 4, 28, 11, 4, 28, "dark_oak_slab");
         r.at(9, 3, 31, stairs("dark_oak", r.away(), false));
         r.at(10, 3, 31, stairs("dark_oak", r.away(), false));
         for (int u = -4; u <= 5; u++) {

@@ -379,6 +379,12 @@ public final class ModContent {
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.tvatech.TVATech.MODID, "tva_portal"),
                     com.tvatech.entity.TvaPortalEntity.buildType().build("tva_portal")));
 
+    /** The Authority's staff and the variants it hunts. */
+    public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.TvaPerson>> PERSON =
+            new Reg<>(Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.tvatech.TVATech.MODID, "person"),
+                    com.tvatech.entity.TvaPerson.buildType().build("person")));
+
     public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.LoomEntity>> LOOM =
             new Reg<>(Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.tvatech.TVATech.MODID, "loom"),
@@ -402,6 +408,8 @@ public final class ModContent {
      * anyone reading the port.
      */
     public static void init() {
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(
+                PERSON.get(), com.tvatech.entity.TvaPerson.attributes());
         // Static initialisers do the work.
     }
 }

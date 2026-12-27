@@ -37,6 +37,8 @@ public static final Logger LOG = LOGGER;
         ModContent.ITEMS.register(modBus);
         ModContent.BLOCK_ENTITIES.register(modBus);
         ModContent.ENTITY_TYPES.register(modBus);
+        net.minecraftforge.event.entity.EntityAttributeCreationEvent.BUS.addListener(event ->
+                event.put(ModContent.PERSON.get(), com.tvatech.entity.TvaPerson.attributes().build()));
         ModContent.TABS.register(modBus);
 
         FMLCommonSetupEvent.getBus(modBus).addListener(TVATech::commonSetup);

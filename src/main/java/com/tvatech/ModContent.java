@@ -342,6 +342,11 @@ public final class ModContent {
                     () -> com.tvatech.entity.MinutesEntity.buildType()
                             .build(com.tvatech.entity.TvaPortalEntity.key("minutes")));
 
+    /** The Authority's staff and the variants it hunts. */
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<com.tvatech.entity.TvaPerson>> PERSON =
+            ENTITY_TYPES.register("person", () -> com.tvatech.entity.TvaPerson.buildType()
+                    .build(com.tvatech.entity.TvaPortalEntity.key("person")));
+
     public static final RegistryObject<net.minecraft.world.entity.EntityType<com.tvatech.entity.LoomEntity>> LOOM =
             ENTITY_TYPES.register("loom",
                     () -> com.tvatech.entity.LoomEntity.buildType()

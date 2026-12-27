@@ -81,6 +81,7 @@ public final class TvaEvents {
             com.tvatech.system.TimedoorPortal.openerLeft(player.getUUID());
             com.tvatech.system.MissMinutes.clear(player.getUUID());
             com.tvatech.system.TheVoid.clear(player.getUUID());
+            com.tvatech.system.VariantHunts.clear(player.getUUID());
         });
         // Anything said with the Minutes prefix goes to Miss Minutes.
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) ->
@@ -125,6 +126,7 @@ public final class TvaEvents {
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
             com.tvatech.system.TvaPortalStyle.copy(oldPlayer, newPlayer);
             com.tvatech.system.MinutesGrudge.copy(oldPlayer, newPlayer);
+            com.tvatech.system.VariantHunts.copy(oldPlayer, newPlayer);
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> respawnToAnchor(newPlayer));
     }
@@ -144,6 +146,8 @@ public final class TvaEvents {
         com.tvatech.system.Noodle.tick(server);
         // Time cells: prisoners drop and drop, and the clock burns hot.
         com.tvatech.system.TheVoid.tick(server);
+        com.tvatech.system.TvaStaff.tick(server);
+        com.tvatech.system.VariantHunts.tick(server);
         com.tvatech.system.TimeCells.tick(server);
         // Collared creatures file where they stand, for the rewind.
         com.tvatech.system.TimeCollar.tick(server);
@@ -307,6 +311,10 @@ public final class TvaEvents {
     }
 
     private static InteractionResult onEntityInteract(Player player, Level level, InteractionHand hand, Entity entity, EntityHitResult hitResult) {
+        InteractionResult person = com.tvatech.system.VariantHunts.interact(player, hand, entity);
+        if (person != InteractionResult.PASS) {
+            return person;
+        }
         if (level.isClientSide()) {
             return InteractionResult.PASS;
         }

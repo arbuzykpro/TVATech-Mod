@@ -115,6 +115,8 @@ public final class TvaManual {
         "APPENDIX VI - THE LOOM\n\nStand a Temporal Loom on\nan Arc Reactor. Put a\nBlock of Chronovium two\nsteps from the reactor on\neach of its four sides.\n\nFeed it chronovium ingots.\nWithin 24 blocks, TemPads\nand Mobiles then need no\nbatteries.\n\nNever past 100%. If it\nscreams: sneak, empty hand,\nright-click. Twelve seconds.",
         "APPENDIX VII - THE VOID\n\nWhat is pruned is not gone.\nIt is in the Void, with\nAlioth, who is hungry.\n\nFollow the arrow to the\ndoor. Your TemPad has no\nsignal there. Do not stop\nfor every barrel.\n\nTo inspect it in person:\nTime Stick on PRUNE, look\nat your feet, right-click\ntwice. Leave a note.",
         "APPENDIX VIII - DRESS CODE\n\nMinutemen wear armor.\nAnalysts wear a jacket and\ntrousers. Variants wear\nthe jacket that says so.\n\nBe polite to Miss Minutes.\nShe keeps notes, and she\nhas all the time in the\nworld. Sorry helps.",
+        "APPENDIX IX - HUNTING\n\nAsk Mobius for a case. He\nstands in the big hall at\nthe TVA.\n\nHold a Variant Scanner to\nfind the variant. Hit it\nuntil it sits down, then\nuse a Time Collar on it.",
+        "APPENDIX X - COURT\n\nBring a caught variant to\nthe courtroom: the first\ndoor in the west wing.\n\nYou give the verdict:\nPRUNE pays more merits,\nRESET gives more XP, and\nHIRE gets you a new\ncolleague. Four at most.",
         "APPENDIX V - NOTICES\n\nThe Authority does not\nrecognise the End of\nTime as a place.\n\nIt is a term for the hour\nbefore the first hour.\n\nThe house is there. The\nword is over the door.\n\nFOR ALL TIME ALWAYS.",
     };
 }

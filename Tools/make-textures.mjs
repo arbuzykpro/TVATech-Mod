@@ -891,6 +891,124 @@ entity.alioth = () => {
   return a;
 };
 
+// ---------------------------------------------------------------- people (64x64, the vanilla player layout)
+/** Paints a face of a body part in its own pixels: part(name, side) gives [x, y, w, h] on the sheet. */
+const PERSON = {
+  head: [0, 0, 8, 8, 8], hat: [32, 0, 8, 8, 8], body: [16, 16, 8, 12, 4], coat: [16, 32, 8, 12, 4],
+  armR: [40, 16, 4, 12, 4], armL: [32, 48, 4, 12, 4], legR: [0, 16, 4, 12, 4], legL: [16, 48, 4, 12, 4],
+};
+const personSide = (part, side) => {
+  const [u, v, w, h, d] = PERSON[part];
+  return { top: [u + d, v, w, d], bottom: [u + d + w, v, w, d], right: [u, v + d, d, h], front: [u + d, v + d, w, h],
+    left: [u + d + w, v + d, d, h], back: [u + d + w + d, v + d, w, h] }[side];
+};
+const SIDES = ['right', 'front', 'left', 'back'];
+const tone = (c, k) => col(c).map(v => clamp(v * k, 0, 255));
+const person = (o) => () => {
+  const a = new Art(64), seed = o.seed || 1;
+  const cloth = (part, c, { from = 0, to = 12, grain = 0.1, sides = ['top', 'bottom', ...SIDES] } = {}) => sides.forEach((s, n) => {
+    const [x, y, w, h] = personSide(part, s), flat = s === 'top' || s === 'bottom';
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      if (!flat && (j < from || j >= to)) continue;
+      const edge = !flat && (i === 0 || i === w - 1) ? 0.93 : 1;
+      a.px(x + i, y + j, tone(c, (1 + (hash(x + i, y + j, seed) - 0.5) * grain) * edge * (flat ? 1.03 : 1.04 - j * 0.012)));
+    }
+  });
+  const dot = (part, side, i, j, c, k = 1) => { const [x, y] = personSide(part, side); a.px(x + i, y + j, c, k); };
+  // skin
+  for (const part of ['head', 'armR', 'armL']) cloth(part, o.skin, { grain: 0.05 });
+  // clothes
+  cloth('body', o.shirt);
+  for (const part of ['armR', 'armL']) cloth(part, o.sleeve || o.shirt, { to: o.short ? 4 : 10, sides: ['top', ...SIDES] });
+  for (const part of ['legR', 'legL']) {
+    cloth(part, o.trousers);
+    cloth(part, o.shoes, { from: 10, sides: ['bottom', ...SIDES] });
+  }
+  for (let i = 0; i < 8; i++) for (const s of ['front', 'back']) dot('body', s, i, 11, o.belt || '#2a1a10');
+  for (let i = 0; i < 4; i++) for (const s of ['left', 'right']) dot('body', s, i, 11, o.belt || '#2a1a10');
+  // neck and collar
+  dot('body', 'front', 3, 0, o.skin); dot('body', 'front', 4, 0, o.skin);
+  if (o.collar) for (const i of [2, 5]) { dot('body', 'front', i, 0, o.collar); dot('body', 'front', i === 2 ? 3 : 4, 1, o.collar); }
+  if (o.tie) for (let j = 1; j < 8; j++) { dot('body', 'front', 3, j, o.tie); dot('body', 'front', 4, j, tone(o.tie, 0.82)); }
+  if (o.badge) { dot('body', 'front', 6, 3, o.badge); dot('body', 'front', 6, 4, tone(o.badge, 0.8)); }
+  // an open jacket or a robe, over the shirt
+  if (o.jacket) {
+    for (const s of ['left', 'back', 'right']) { const [x, y, w, h] = personSide('body', s); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) a.px(x + i, y + j, tone(o.jacket, 1.02 - j * 0.012 + (hash(x + i, y + j, 5) - 0.5) * 0.08)); }
+    for (let j = 0; j < 12; j++) for (const i of j < 3 ? [0, 1, 6, 7] : [0, 1, 2, 5, 6, 7]) dot('body', 'front', i, j, tone(o.jacket, 1.04 - j * 0.012));
+    for (let j = 1; j < 5; j++) { dot('body', 'front', 1 + (j >> 1), j, tone(o.jacket, 1.35)); dot('body', 'front', 6 - (j >> 1), j, tone(o.jacket, 1.35)); }
+    for (const part of ['armR', 'armL']) cloth(part, o.jacket, { to: 10, sides: ['top', ...SIDES] });
+  }
+  if (o.letters) text(a, 32, 22, 'TVA'.slice(0, 2), o.letters);
+  if (o.trim) {
+    for (const s of ['front', 'back']) for (let j = 0; j < 11; j++) { dot('body', s, 0, j, o.trim); dot('body', s, 7, j, o.trim); }
+    for (let i = 0; i < 8; i++) dot('body', 'front', i, 7, o.trim);
+    for (const part of ['armR', 'armL']) for (const s of SIDES) for (let i = 0; i < 4; i++) dot(part, s, i, 9, o.trim);
+  }
+  // face
+  const F = (i, j, c, k) => dot('head', 'front', i, j, c, k);
+  const eye = o.eyes || '#4a3524';
+  F(1, 4, '#f4f0ea'); F(2, 4, eye); F(5, 4, eye); F(6, 4, '#f4f0ea');
+  const brow = o.brow || o.hair;
+  F(1, 3, brow, 0.85); F(2, 3, brow, 0.85); F(5, 3, brow, 0.85); F(6, 3, brow, 0.85);
+  F(3, 5, tone(o.skin, 0.88)); F(4, 5, tone(o.skin, 0.84));
+  F(3, 6, tone(o.skin, 0.66)); F(4, 6, tone(o.skin, 0.66));
+  if (o.lips) { F(3, 6, o.lips); F(4, 6, o.lips); }
+  if (o.moustache) for (const [i, k] of [[2, 1], [3, 1.1], [4, 1.1], [5, 1]]) F(i, 6, tone(o.moustache, k));
+  if (o.beard) {
+    for (let i = 0; i < 8; i++) { F(i, 7, tone(o.beard, 0.95)); if (i < 2 || i > 5) F(i, 6, o.beard); }
+    F(2, 6, o.beard); F(5, 6, o.beard);
+    for (const s of ['left', 'right']) for (let i = 0; i < 4; i++) for (const j of [6, 7]) dot('head', s, s === 'right' ? 7 - i : i, j, o.beard);
+  }
+  if (o.glasses) { for (const i of [1, 2, 5, 6]) { F(i, 3, o.glasses); F(i, 5, o.glasses, 0.6); } F(0, 4, o.glasses); F(3, 4, o.glasses); F(4, 4, o.glasses); F(7, 4, o.glasses); }
+  if (o.scar) { F(5, 2, o.scar); F(5, 5, o.scar); F(6, 6, o.scar); }
+  // hair: how far down each side of the head it comes
+  if (o.hair) {
+    const style = { short: [2, 4, 5], bob: [2, 7, 8], long: [2, 8, 8], buzz: [1, 2, 3], slick: [1, 5, 8], bun: [2, 4, 4] }[o.style || 'short'];
+    const strand = (x, y, j) => a.px(x, y, tone(o.hair, 0.9 + hash(x, y >> 1, seed + 3) * 0.28 - j * 0.01));
+    const over = (s, to) => { const [x, y, w] = personSide('head', s); for (let j = 0; j < to; j++) for (let i = 0; i < w; i++) strand(x + i, y + j, j); };
+    { const [x, y, w, h] = personSide('head', 'top'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) strand(x + i, y + j, 0); }
+    over('back', style[2]);
+    for (const s of ['left', 'right']) {
+      const [x, y] = personSide('head', s);
+      for (let i = 0; i < 8; i++) { const fromFace = s === 'right' ? 7 - i : i; for (let j = 0; j < (fromFace < 2 ? Math.min(style[1], 4) : style[1]); j++) strand(x + i, y + j, j); }
+    }
+    over('front', style[0]);
+    if (style[0] > 1) for (const i of [2 + (seed % 4), 3 + (seed % 4)]) F(i, 1, o.skin);
+    F(0, 2, o.hair); F(7, 2, o.hair);
+    if (style[1] > 6) for (let j = 3; j < 7; j++) { F(0, j, o.hair); F(7, j, o.hair); }
+    if (o.style === 'bun') { const [x, y] = personSide('hat', 'back'); for (let j = 1; j < 5; j++) for (let i = 2; i < 6; i++) strand(x + i, y + j, j); }
+  }
+  if (o.crown) {
+    for (const s of SIDES) { const [x, y, w] = personSide('hat', s); for (let i = 0; i < w; i++) { a.px(x + i, y + 2, tone(o.crown, 0.8 + hash(i, 2, 8) * 0.4)); if (s !== 'back') a.px(x + i, y + 1, tone(o.crown, i % 3 ? 0 : 1.1), i % 3 ? 0 : 1); } }
+    const [x, y] = personSide('hat', 'front');
+    for (const [i, j] of [[1, 1], [1, 0], [2, 1], [6, 1], [6, 0], [5, 1], [3, 3], [4, 3]]) a.px(x + i, y + j, tone(o.crown, 1.15));
+  }
+  if (o.cap) for (const s of ['top', ...SIDES]) { const [x, y, w, h] = personSide('hat', s); for (let j = 0; j < (s === 'top' ? h : 3); j++) for (let i = 0; i < w; i++) a.px(x + i, y + j, tone(o.cap, s !== 'top' && j === 2 ? 0.7 : 1 + (hash(i, j, 4) - 0.5) * 0.1)); }
+  if (o.robe) {
+    for (const s of SIDES) { const [x, y, w, h] = personSide('coat', s); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (s !== 'front' || i < 3 || i > 4) a.px(x + i, y + j, tone(o.robe, 1.04 - j * 0.015 + (hash(x + i, y, 6) - 0.5) * 0.12)); }
+  }
+  return a;
+};
+const SKIN = ['#f0c8a4', '#d9a47a', '#a8714a', '#6f4630', '#e8b890'];
+Object.assign(entity, {
+  person_clerk_0: person({ seed: 1, skin: SKIN[0], hair: '#5a3218', style: 'bob', shirt: '#efe2c4', tie: '#c8641e', collar: '#fff6e0', trousers: '#6b4a2c', shoes: '#2c1a10', lips: '#b04a3a', badge: '#e8a23c' }),
+  person_clerk_1: person({ seed: 2, skin: SKIN[2], hair: '#1c1310', style: 'buzz', shirt: '#e6d6b2', tie: '#7a3a14', collar: '#f8ecd0', trousers: '#4c4238', shoes: '#1e1512', glasses: '#3a2a1c', badge: '#e8a23c' }),
+  person_clerk_2: person({ seed: 3, skin: SKIN[4], hair: '#b8742c', style: 'bun', shirt: '#c87a3a', sleeve: '#efe2c4', collar: '#efe2c4', trousers: '#5a3c24', shoes: '#2c1a10', lips: '#a8402e', glasses: '#7a4a1a' }),
+  person_clerk_3: person({ seed: 4, skin: SKIN[3], hair: '#241812', style: 'long', shirt: '#f2e6cc', tie: '#d88a2a', collar: '#ffffff', trousers: '#7a5632', shoes: '#241610', lips: '#7a2e26', badge: '#e8a23c' }),
+  person_clerk_4: person({ seed: 5, skin: SKIN[1], hair: '#8c8278', style: 'short', shirt: '#dccaa2', tie: '#5e4a34', collar: '#f4e8cc', trousers: '#4a3a2c', shoes: '#1e1512', moustache: '#8c8278' }),
+  person_minuteman_0: person({ seed: 6, skin: SKIN[1], hair: '#2a1a12', style: 'buzz', shirt: '#33291f', trousers: '#2b241d', shoes: '#14100c' }),
+  person_minuteman_1: person({ seed: 7, skin: SKIN[3], hair: '#17100c', style: 'bun', shirt: '#33291f', trousers: '#2b241d', shoes: '#14100c', lips: '#6e2a24' }),
+  person_minuteman_2: person({ seed: 8, skin: SKIN[0], hair: '#6a4422', style: 'short', shirt: '#33291f', trousers: '#2b241d', shoes: '#14100c', scar: '#c07a62' }),
+  person_judge_0: person({ seed: 9, skin: SKIN[2], hair: '#1a1210', style: 'bob', shirt: '#e8dcc0', tie: '#8a4a1a', jacket: '#4a2f22', robe: '#3c251a', trousers: '#33221a', shoes: '#15100c', lips: '#8a342a', badge: '#f0b048', trim: null }),
+  person_mobius_0: person({ seed: 10, skin: SKIN[4], hair: '#b9b1a4', brow: '#8f877a', style: 'short', shirt: '#cdb489', tie: '#6e4a26', collar: '#e4d0a6', trousers: '#6a6660', shoes: '#33241a', moustache: '#a89f90', eyes: '#4a6a80' }),
+  person_runner_0: person({ seed: 11, skin: SKIN[0], hair: '#7a4a22', style: 'short', shirt: '#4a7a5c', trousers: '#4a5468', shoes: '#c8c0b0', cap: '#a8452e' }),
+  person_runner_1: person({ seed: 12, skin: SKIN[3], hair: '#1c1410', style: 'long', shirt: '#c8963c', trousers: '#3a3f55', shoes: '#8a2e22', lips: '#7a2e26' }),
+  person_runner_2: person({ seed: 13, skin: SKIN[1], hair: '#c9a050', style: 'bob', shirt: '#7a4a7e', trousers: '#33363e', shoes: '#dcd4c4', glasses: '#24201c' }),
+  person_bruiser_0: person({ seed: 14, skin: SKIN[1], hair: '#8a3a1c', style: 'long', beard: '#8a3a1c', shirt: '#6a5238', trousers: '#3f3226', shoes: '#221811', belt: '#c89a3a', short: true, scar: '#b0604a' }),
+  person_bruiser_1: person({ seed: 15, skin: SKIN[3], hair: '#15100e', style: 'buzz', beard: '#15100e', shirt: '#7e2a22', trousers: '#2e2a2a', shoes: '#17120f', belt: '#a8a098', short: true, scar: '#a8705a' }),
+  person_trickster_0: person({ seed: 16, skin: '#efd2b8', hair: '#14100f', style: 'slick', shirt: '#1f5a38', sleeve: '#1a3a28', trousers: '#16241c', shoes: '#12100e', belt: '#d8a838', trim: '#d8a838', crown: '#e8b83c', eyes: '#2e7a4c' }),
+});
+
 // ---------------------------------------------------------------- PNG writer
 const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc = b => { let c = 0xffffffff; for (const v of b) c = crcT[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };

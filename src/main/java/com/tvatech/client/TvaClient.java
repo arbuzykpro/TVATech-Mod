@@ -34,6 +34,13 @@ public final class TvaClient {
         minecraft.setScreenAndShow(new TempadMenuScreen(payload));
     }
 
+    /** Mobius' desk, or the verdict in court. */
+    public static void openCaseFile(TvaNetwork.CaseFilePayload payload) {
+        if (Minecraft.getInstance().player != null) {
+            show(new CaseFileScreen(payload.text()));
+        }
+    }
+
     /** Called from the network handler when the server opens the reset charge dial. */
     public static void openResetChargeMenu(TvaNetwork.OpenResetChargeMenuPayload payload) {
         var minecraft = Minecraft.getInstance();

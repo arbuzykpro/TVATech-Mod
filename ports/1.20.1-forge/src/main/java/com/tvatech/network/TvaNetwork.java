@@ -65,6 +65,8 @@ public final class TvaNetwork {
 
         toClient(MinutesPayload.class, MinutesPayload.CODEC, payload ->
                 com.tvatech.client.TvaClient.minutesSay(payload));
+        toClient(CaseFilePayload.class, CaseFilePayload.CODEC, payload ->
+                com.tvatech.client.TvaClient.openCaseFile(payload));
 
         toServer(MinutesThoughtPayload.class, MinutesThoughtPayload.CODEC, (player, payload) ->
                 com.tvatech.system.MinutesAI.onThought(player, payload));
@@ -147,6 +149,14 @@ public final class TvaNetwork {
         public static final Codec<MinutesPayload> CODEC = new Codec<>(
                 (buf, value) -> buf.writeUtf(value.line, 256),
                 buf -> new MinutesPayload(buf.readUtf(256)));
+    }
+
+    /** Server -> client: a page of the case file, as numbers with commas between them. */
+    public record CaseFilePayload(String text) implements Payload {
+
+        public static final Codec<CaseFilePayload> CODEC = new Codec<>(
+                (buf, value) -> buf.writeUtf(value.text, 256),
+                buf -> new CaseFilePayload(buf.readUtf(256)));
     }
 
     // ------------------------------------------------------------------

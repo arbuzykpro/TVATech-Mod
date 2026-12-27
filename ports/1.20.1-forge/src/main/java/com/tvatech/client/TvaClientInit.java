@@ -31,6 +31,8 @@ public final class TvaClientInit {
                 com.tvatech.client.NoodleRenderer::new);
         event.registerEntityRenderer(com.tvatech.ModContent.LOOM.get(),
                 com.tvatech.client.LoomRenderer::new);
+        event.registerEntityRenderer(com.tvatech.ModContent.PERSON.get(),
+                com.tvatech.client.PersonRenderer::new);
         event.registerEntityRenderer(com.tvatech.ModContent.ALIOTH.get(),
                 com.tvatech.client.AliothRenderer::new);
     }

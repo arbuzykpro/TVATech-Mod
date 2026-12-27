@@ -72,6 +72,8 @@ public final class TvaEvents {
             com.tvatech.system.Noodle.tick(event.server());
             // Time cells: prisoners drop and drop, and the clock burns hot.
             com.tvatech.system.TheVoid.tick(event.server());
+            com.tvatech.system.TvaStaff.tick(event.server());
+            com.tvatech.system.VariantHunts.tick(event.server());
             com.tvatech.system.TimeCells.tick(event.server());
             // Collared creatures file where they stand, for the rewind.
             com.tvatech.system.TimeCollar.tick(event.server());
@@ -115,6 +117,7 @@ public final class TvaEvents {
             // Nor may Miss Minutes on a mid-orientation exit.
             com.tvatech.system.MissMinutes.clear(event.getEntity().getUUID());
             com.tvatech.system.TheVoid.clear(event.getEntity().getUUID());
+            com.tvatech.system.VariantHunts.clear(event.getEntity().getUUID());
         });
         PlayerEvent.PlayerChangedDimensionEvent.BUS.addListener(event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
@@ -238,6 +241,9 @@ public final class TvaEvents {
             if (original.contains(key)) {
                 clone.put(key, original.get(key).copy());
             }
+        }
+        if (event.getOriginal() instanceof ServerPlayer before && newPlayer instanceof ServerPlayer after) {
+            com.tvatech.system.VariantHunts.copy(before, after);
         }
     }
 
@@ -390,6 +396,12 @@ public final class TvaEvents {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
         Entity target = event.getTarget();
+
+        InteractionResult person = com.tvatech.system.VariantHunts.interact(player, event.getHand(), target);
+        if (person != InteractionResult.PASS) {
+            event.setCancellationResult(person);
+            return true;
+        }
 
         // Bare hands work too: sneaking on a collared creature with an
         // empty hand pops your collar straight back off, before any

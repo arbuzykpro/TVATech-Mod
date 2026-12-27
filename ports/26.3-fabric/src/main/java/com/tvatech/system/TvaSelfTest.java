@@ -55,6 +55,7 @@ public final class TvaSelfTest {
         checkVoid(server);
         checkOutfits(server);
         checkNewNotes();
+        checkStaff(server);
         checkLongText();
         checkNoodle(server);
         checkSickness(server);
@@ -1424,6 +1425,33 @@ private static void checkFieldManual() {
         report("the arrow points the right way", TheVoid.arrow(0.0F, 0, 10).equals("\u2191")
                 && TheVoid.arrow(0.0F, -10, 0).equals("\u2192") && TheVoid.arrow(90.0F, -10, 0).equals("\u2191")
                 && TheVoid.arrow(0.0F, 0, -10).equals("\u2193"));
+    }
+
+    private static void checkStaff(MinecraftServer server) {
+        report("Miss Minutes knows about hunting", contains("how do i hunt variants", "Mobius")
+                && contains("where is mobius", "big hall") && contains("what are merits for", "merits"));
+        report("ranks go up at the right case", VariantHunts.rank(0) == 0 && VariantHunts.rank(1) == 0
+                && VariantHunts.rank(2) == 1 && VariantHunts.rank(9) == 2 && VariantHunts.rank(500) == 4
+                && VariantHunts.toNextRank(3) == 2 && VariantHunts.toNextRank(20) == 0);
+        ServerLevel tva = server.getLevel(TemPadMenu.TVA);
+        java.util.List<String> bad = tva == null ? java.util.List.of("no TVA") : TvaStaff.badPosts(tva);
+        bad.forEach(post -> LOGGER.info("  bad post: {}", post));
+        report("everybody at the TVA has room to stand or a chair", bad.isEmpty());
+        ServerPlayer hunter = mockPlayer(server);
+        if (hunter == null) {
+            report("a new hunter gets easy work", false);
+            return;
+        }
+        int[] offers = VariantHunts.offers(hunter);
+        report("a new hunter gets easy work", offers.length == 6 && VariantHunts.rankFor(offers[0]) == 0
+                && VariantHunts.rankFor(offers[2]) == 0 && VariantHunts.rankFor(offers[4]) > 0
+                && java.util.Arrays.equals(offers, VariantHunts.offers(hunter)));
+        boolean room = true;
+        for (int i = 0; i < TvaStaff.CREW; i++) {
+            room &= TvaStaff.employ(hunter, com.tvatech.entity.TvaPerson.RUNNER, 8999);
+        }
+        report("four hired variants and no more", room && TvaStaff.crew(hunter) == TvaStaff.CREW
+                && !TvaStaff.employ(hunter, com.tvatech.entity.TvaPerson.RUNNER, 1));
     }
 
     private static void checkNewNotes() {

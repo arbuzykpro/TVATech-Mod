@@ -333,6 +333,11 @@ public final class ModContent {
             new Reg<>(ENTITY_TYPES.register("tva_portal",
                     () -> com.tvatech.entity.TvaPortalEntity.buildType().build("tva_portal")));
 
+    /** The Authority's staff and the variants it hunts. */
+    public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.TvaPerson>> PERSON =
+            new Reg<>(ENTITY_TYPES.register("person",
+                    () -> com.tvatech.entity.TvaPerson.buildType().build("person")));
+
     public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.LoomEntity>> LOOM =
             new Reg<>(ENTITY_TYPES.register("loom",
                     () -> com.tvatech.entity.LoomEntity.buildType().build("loom")));
@@ -393,6 +398,8 @@ public final class ModContent {
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
         ENTITY_TYPES.register(bus);
+        bus.addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent event) ->
+                event.put(PERSON.get(), com.tvatech.entity.TvaPerson.attributes().build()));
         TABS.register(bus);
     }
 }

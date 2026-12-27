@@ -350,6 +350,12 @@ public final class ModContent {
                     com.tvatech.entity.MinutesEntity.buildType()
                             .build(com.tvatech.entity.TvaPortalEntity.key("minutes"))));
 
+    /** The Authority's staff and the variants it hunts. */
+    public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.TvaPerson>> PERSON =
+            new Reg<>(Registry.register(BuiltInRegistries.ENTITY_TYPE, id("person"),
+                    com.tvatech.entity.TvaPerson.buildType()
+                            .build(com.tvatech.entity.TvaPortalEntity.key("person"))));
+
     public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.LoomEntity>> LOOM =
             new Reg<>(Registry.register(BuiltInRegistries.ENTITY_TYPE, id("loom"),
                     com.tvatech.entity.LoomEntity.buildType()
@@ -413,6 +419,8 @@ public final class ModContent {
      * anyone reading the port.</p>
      */
     public static void init() {
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(
+                PERSON.get(), com.tvatech.entity.TvaPerson.attributes());
         // Static initialisers do the work.
     }
 }

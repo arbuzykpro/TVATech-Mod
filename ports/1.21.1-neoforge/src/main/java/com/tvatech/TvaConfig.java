@@ -33,6 +33,8 @@ public final class TvaConfig {
     public static boolean noodleEnabled = true;
     /** Pruned players land in the Void. When off they simply wake up at home. */
     public static boolean voidEnabled = true;
+    /** People work at the TVA, and Mobius hands out variant hunts. */
+    public static boolean tvaStaff = true;
     /** An overfed Temporal Loom blows up. When off it only shuts down. */
     public static boolean loomExplodes = true;
     public static boolean shiftWorldTime = true;
@@ -96,8 +98,10 @@ public final class TvaConfig {
                 JsonElement noodle = json.get("noodleEnabled");
                 noodleEnabled = noodle == null || !"false".equalsIgnoreCase(noodle.getAsString());
                 voidEnabled = toggle(json, "voidEnabled");
+                tvaStaff = toggle(json, "tvaStaff");
                 loomExplodes = toggle(json, "loomExplodes");
-                if (noodle == null || json.get("voidEnabled") == null || json.get("loomExplodes") == null) {
+                if (noodle == null || json.get("voidEnabled") == null || json.get("loomExplodes") == null
+                        || json.get("tvaStaff") == null) {
                     save();
                 }
             } else {
@@ -131,6 +135,7 @@ public final class TvaConfig {
             json.addProperty("portalCloseTicks", portalCloseTicks);
             json.addProperty("noodleEnabled", noodleEnabled);
             json.addProperty("voidEnabled", voidEnabled);
+            json.addProperty("tvaStaff", tvaStaff);
             json.addProperty("loomExplodes", loomExplodes);
             Path parent = CONFIG_FILE.getParent();
             if (parent != null) {

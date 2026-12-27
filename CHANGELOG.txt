@@ -1,5 +1,19 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+5.1.0 (all active versions)
+- People work at the TVA now: Mobius, a judge, clerks at their desks and Minutemen on patrol. Right-click them to talk. They cannot be hurt.
+- Variant hunts: right-click Mobius in the big hall and pick a case. He sends you there for free and lends you a Variant Scanner and a Time Collar if you have none.
+- Four kinds of variants: the Runaway runs, the Bruiser hits back, the Trickster hides among copies of itself, and the last one is an evil copy of you, with your face and armor.
+- How to catch one: follow the scanner's arrow, hit the variant until it sits down, then use the Time Collar on it before it gets up. Right-click it to take it to the TVA and walk it into the courtroom.
+- Friends can help you fight your variant, but only you can collar it.
+- In court you give the verdict. Prune pays one merit more, Reset gives more XP, and Hire makes the variant work at your TVA (four at most, one merit less).
+- Merits buy gear from Mobius: batteries, collars, chronovium, a Time Stick, a Mobius Mobile or a Temporal Loom. Closed cases raise your rank, and higher ranks unlock harder cases and better gear.
+- A case stays yours if you die or log out. You can drop it at Mobius' desk.
+- The judge's bench is one block lower, so you can see who is judging. Older TVAs get this on the next visit.
+- New advancement, two new pages in the field manual, and Miss Minutes knows about hunting too.
+- Off switch: tvaStaff in config/tvatech.json (on 26.3 Forge, in the mod's own config file). It turns off both the staff and the hunts.
+- The server and all players need 5.1.0.
+
 5.0.0 (all active versions)
 - The Void: getting pruned no longer just sends you home. You land in a purple wasteland full of wrecks from dead timelines, with loot barrels in them. Pruned mobs turn up there too. Find the glowing door to get out; the arrow above your hotbar points at it.
 - Alioth: a giant smoke monster that hunts you in the Void and gets faster the longer you stay. If it eats you, you wake up at home with all your items, but without your levels and almost out of health.
