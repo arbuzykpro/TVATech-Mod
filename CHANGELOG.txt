@@ -1,5 +1,14 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+5.2.0 (all active versions)
+- Walking through a TemPad door is instant. Before, you walked right through it and were only pulled away a moment later.
+- You come out of a door that already stands open one block behind you. If a wall is in the way, it opens in front of you as before.
+- A mark remembers which way you were looking when you saved it, and you arrive facing that way. The new FACE button on the TemPad changes the direction. ANY keeps the way you were already looking, and older marks start on ANY.
+- New FLOOR button for each mark: ON lands you on the ground when the mark hangs in the air, and in the nearest place to stand when it is inside blocks or over lava.
+- Your door stays open for a full 10 seconds after you walk through it, so friends can follow. They land in the same spot, facing the same way.
+- Friends who follow you no longer end up inside blocks when the spot has been built over.
+- The server and all players need 5.2.0.
+
 5.1.0 (all active versions)
 - People work at the TVA now: Mobius, a judge, clerks at their desks and Minutemen on patrol. Right-click them to talk. They cannot be hurt.
 - Variant hunts: right-click Mobius in the big hall and pick a case. He sends you there for free and lends you a Variant Scanner and a Time Collar if you have none.

@@ -178,10 +178,9 @@ public final class TvaSelfTest {
         // A door goes where it was dialled, whatever is in hand by then.
         BlockPos dialled = TimeTravel.nearestSafe(level, start.offset(40, 0, 0));
         player.getInventory().add(new ItemStack(ModContent.CHRONO_BATTERY.get(), Math.max(1, TvaConfig.hopCost)));
-        boolean went = TimeTravel.hopTo(player, level, dialled);
-        for (int i = 0; i < duration + 4; i++) {
-            TemporalTravelFX.tick(server);
-        }
+        boolean went = TimeTravel.hopTo(player, level, dialled, 90.0F);
+        report("walking through a door takes no time", went && !TemporalTravelFX.isTravelling(player)
+                && Math.abs(player.getX() - (dialled.getX() + 0.5)) < 1.5);
         report("a door works without a TemPad in hand", went
                 && Math.abs(player.getX() - (dialled.getX() + 0.5)) < 1.5
                 && Math.abs(player.getZ() - (dialled.getZ() + 0.5)) < 1.5);
@@ -353,6 +352,7 @@ public final class TvaSelfTest {
 
         ServerLevel level = server.overworld();
         TvaMarks.clear(player);
+        player.setYRot(45.0F);
         TvaMarks.add(player, level, 100, 64, -200);
 
         var marks = TvaMarks.of(player);
@@ -367,6 +367,14 @@ public final class TvaSelfTest {
             TvaMarks.add(player, level, i, 64, i);
         }
         boolean capped = TvaMarks.of(player).size() == TvaMarks.MAX_MARKS;
+
+        // The arrival switches are saved, and a new name leaves them alone.
+        TvaMarks.setFacing(player, 3, 225);
+        TvaMarks.setFloor(player, 3, true);
+        TvaMarks.rename(player, 3, "Switches");
+        report("a mark keeps its direction and floor switch",
+                TvaMarks.of(player).get(3).facing() == 225 && TvaMarks.of(player).get(3).floor()
+                        && TvaMarks.of(player).get(2).facing() == 45 && !TvaMarks.of(player).get(2).floor());
 
         // Renaming: the new name sticks, the position does not, and a blank
         // name falls back to an automatic one rather than an empty row.
@@ -460,6 +468,24 @@ public final class TvaSelfTest {
             TimedoorPortal.tick(server);
         }
         report("a portal greets a traveller on arrival", waited && !ArrivalPortal.isExpected(player));
+
+        // Stepping out of a door leaves it standing open behind your back.
+        player.setYRot(90.0F);
+        ArrivalPortal.stepOut(player, level);
+        var behind = level.getEntitiesOfClass(com.tvatech.entity.TvaPortalEntity.class,
+                player.getBoundingBox().inflate(3.0), p -> p.isAlive()
+                        && Math.abs(p.getX() - player.getX() - 1.0) < 0.01
+                        && Math.abs(p.getZ() - player.getZ()) < 0.01
+                        && p.phase() == com.tvatech.entity.TvaPortalEntity.PHASE_OPEN);
+        report("the arrival door stands open one block behind you", behind.size() == 1);
+        behind.forEach(net.minecraft.world.entity.Entity::discard);
+
+        // The floor switch: from the air down to the ground, and out of the ground.
+        BlockPos ground = spot.offset(4, 0, 4);
+        report("the floor switch lands an airborne mark on the ground",
+                TimeTravel.floorSpot(level, ground.above(30)).equals(ground));
+        report("the floor switch finds the way out of solid blocks",
+                TimeTravel.floorSpot(level, ground.below()).equals(ground));
 
         report("a time door never sends itself away", !TimedoorPortal.canBeSent(
                 new com.tvatech.entity.TvaPortalEntity(com.tvatech.ModContent.TVA_PORTAL.get(), level)));

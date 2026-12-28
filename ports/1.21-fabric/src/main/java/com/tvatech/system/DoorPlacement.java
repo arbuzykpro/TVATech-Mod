@@ -93,7 +93,7 @@ final class DoorPlacement {
     }
 
     /** Samples the door's own surface, however it is turned. */
-    private static boolean fits(ServerLevel level, Vec3 pos, double dx, double dz,
+    static boolean fits(ServerLevel level, Vec3 pos, double dx, double dz,
                                 float width, float height) {
         for (int column = -2; column <= 2; column++) {
             double across = column * width * 0.25;

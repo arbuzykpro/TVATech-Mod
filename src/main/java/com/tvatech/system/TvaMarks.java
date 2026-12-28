@@ -28,9 +28,17 @@ public final class TvaMarks {
     /** The player-NBT key marks used to live in, read once to port them over. */
     static final String KEY = "tva_marks";
 
-    /** One saved location. */
+    /** No direction saved: you keep looking the way you walked in. */
+    public static final int ANY_FACING = -1;
+
+    /**
+     * One saved location.
+     *
+     * @param facing the yaw you arrive with, 0-359, or {@link #ANY_FACING}
+     * @param floor  true to arrive on the ground nearest to the spot
+     */
     public record Mark(String label, String dimension, int x, int y, int z,
-                       long markedDay, int markedHour) {
+                       long markedDay, int markedHour, int facing, boolean floor) {
 
         public String coordinates() {
             return x + ", " + y + ", " + z;
@@ -101,7 +109,7 @@ public final class TvaMarks {
                         entry.getInt("y").orElse(0),
                         entry.getInt("z").orElse(0),
                         entry.getLong("day").orElse(0L),
-                        entry.getInt("hour").orElse(0)));
+                        entry.getInt("hour").orElse(0), ANY_FACING, false));
             }
         }
         return TvaMarksStore.writeList(marks);
@@ -116,8 +124,35 @@ public final class TvaMarks {
 
         long[] now = WorldTime.now(level);
         marks.add(new Mark(nextLabel(marks), level.dimension().identifier().toString(),
-                x, y, z, now[0], (int) now[1]));
+                x, y, z, now[0], (int) now[1], facingOf(player), false));
         write(player, marks);
+    }
+
+    /** The way someone is looking, as a mark stores it. */
+    static int facingOf(Entity entity) {
+        return Math.floorMod(Math.round(entity.getYRot()), 360);
+    }
+
+    /** Sets which way you face on arrival; anything out of range clears it. */
+    static void setFacing(ServerPlayer player, int index, int facing) {
+        List<Mark> marks = of(player);
+        if (index >= 0 && index < marks.size()) {
+            Mark old = marks.get(index);
+            marks.set(index, new Mark(old.label(), old.dimension(), old.x(), old.y(), old.z(),
+                    old.markedDay(), old.markedHour(),
+                    facing >= 0 && facing < 360 ? facing : ANY_FACING, old.floor()));
+            write(player, marks);
+        }
+    }
+
+    static void setFloor(ServerPlayer player, int index, boolean floor) {
+        List<Mark> marks = of(player);
+        if (index >= 0 && index < marks.size()) {
+            Mark old = marks.get(index);
+            marks.set(index, new Mark(old.label(), old.dimension(), old.x(), old.y(), old.z(),
+                    old.markedDay(), old.markedHour(), old.facing(), floor));
+            write(player, marks);
+        }
     }
 
     /** Counts past the highest existing number so labels stay unique. */
@@ -179,7 +214,7 @@ public final class TvaMarks {
         marks.set(index, new Mark(
                 trimmed.isEmpty() ? defaultLabel(marks) : trimmed,
                 old.dimension(), old.x(), old.y(), old.z(),
-                old.markedDay(), old.markedHour()));
+                old.markedDay(), old.markedHour(), old.facing(), old.floor()));
         write(player, marks);
         return true;
     }

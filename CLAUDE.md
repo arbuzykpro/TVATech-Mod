@@ -101,17 +101,14 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 
 - 26.3 Fabric cannot use `runClient` (mapping mismatch), but the packaged jar runs in a real Fabric 26.3 game. It needs `-XX:StackShadowPages=32`, or the game can crash without a word.
 - Not tested: a real multiplayer server, shaders, big modpacks.
+- Doors are instant: only `/tva hop` and other jumps without a door play the `TemporalTravelFX` animation.
 - Doors move people with `TimeTravel.hopTo`, never `hop`: `hop` reads the item in hand.
 - `onGround` turns true one tick before the fall damage. Check `fallDistance` too before ending fall protection.
 - Test multiplayer with two real clients. Doors, collars, cells and Miss Minutes all had bugs a single player never sees.
-- Building on Linux or in a cloud session has not been tried.
+- A cloud session can build all seven (`./gradlew`, JDK 21 or 25 as in the table, plus a 17 for 1.20.1 Forge) and run the self-tests with
+  `runServer`. Two NeoForge clients under `xvfb-run` work too. Pass `-Dtva.selftest=true` through `JAVA_TOOL_OPTIONS`; 26.3 Forge sets it itself.
+- On a 1.21.1 Forge dedicated server, two self-tests about the TemPad recipe fail: the item name reads "Tempad" there.
 
 ## Status
 
-4.1.1 is the latest version. All five files were uploaded to CurseForge **(from chat)**.
-- Arrival portals (4.2.0): `system/ArrivalPortal`, identical in every target. It opens in view of the traveller, waits for a landing, and is only a sight. Call `greet` after moving a player.
-- On 1.20.1 and 1.21.x vanilla only opens the book screen for `minecraft:written_book`, so `TvaManualItem` opens it itself through `TvaClient.openBook`.
-- 1.20.1 Forge differs most: no data components (`TvaData` uses item tags), `Stored` for saved data, `SimpleChannel`, a fall event instead of the fall damage attribute, plural data folders.
-
-- The TVA (4.3.0): `system/TvaBuilding` draws it in memory and writes it in one pass (same file everywhere; 1.20.1 differs by one import). `TvaVault` keeps the edition per world: raise `EDITION` when the building changes, and old worlds are rebuilt with players' things moved to the evidence room. The dimension around it is void, so anything that places a player there must go through `TimeTravel.nearestSafe`.
-- TemPad TVA button (4.3.0): `MENU_TVA`. Day -1 is no longer a way in.
+5.1.0 is the latest version on CurseForge. 5.2.0 (door directions, floor switch, instant doors) is built but not uploaded.

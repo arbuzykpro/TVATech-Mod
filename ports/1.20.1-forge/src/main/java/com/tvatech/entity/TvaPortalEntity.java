@@ -108,6 +108,12 @@ public class TvaPortalEntity extends Entity {
         setPhase(PHASE_OPENING);
     }
 
+    /** For a door someone just walked out of: it already stands open. */
+    public void skipOpening() {
+        previewAge = openTicks();
+        setPhase(PHASE_OPEN);
+    }
+
     @Override
     public void tick() {
         super.tick();

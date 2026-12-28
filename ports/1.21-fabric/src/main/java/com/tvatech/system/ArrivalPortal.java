@@ -56,6 +56,38 @@ public final class ArrivalPortal {
         LANDINGS.put(player.getUUID(), new Landing(player, player.level() != from));
     }
 
+    /**
+     * Call right after a player walked through a door: they step out of one
+     * that already stands open behind them. Without room for it there, it
+     * opens in view as {@link #greet} does.
+     */
+    static void stepOut(ServerPlayer player, ServerLevel from) {
+        if (openBehind((ServerLevel) player.level(), player.position(), player.getYRot(),
+                TvaPortalStyle.of(player), player.level() != from)) {
+            LANDINGS.remove(player.getUUID());
+        } else {
+            greet(player, from);
+        }
+    }
+
+    /** @return false when a wall is in the way */
+    static boolean openBehind(ServerLevel level, Vec3 feet, float yaw, TvaPortalStyle.Look look,
+                              boolean newWorld) {
+        double gaze = Math.toRadians(yaw);
+        double dx = -Math.sin(gaze);
+        double dz = Math.cos(gaze);
+        Vec3 pos = feet.add(-dx, 0.0, -dz);
+        if (!DoorPlacement.fits(level, pos, dx, dz, TimedoorPortal.WIDTH, TimedoorPortal.HEIGHT)) {
+            return false;
+        }
+        TvaPortalEntity portal = open(level, pos, (float) Math.toDegrees(Math.atan2(dx, dz)), look, false,
+                newWorld ? HOLD_NEW_WORLD : HOLD);
+        if (portal != null) {
+            portal.skipOpening();
+        }
+        return true;
+    }
+
     /** Called once per server tick. */
     static void tick() {
         for (Iterator<Landing> it = LANDINGS.values().iterator(); it.hasNext(); ) {
@@ -97,13 +129,14 @@ public final class ArrivalPortal {
         open(level, pos, yaw, look, cell, HOLD);
     }
 
-    private static void open(ServerLevel level, Vec3 pos, float yaw, TvaPortalStyle.Look look,
-                             boolean cell, int hold) {
+    /** @return the new portal, or null when one already stands there */
+    private static TvaPortalEntity open(ServerLevel level, Vec3 pos, float yaw, TvaPortalStyle.Look look,
+                                        boolean cell, int hold) {
         // A crowd coming through together shares one portal.
         if (!level.getEntitiesOfClass(TvaPortalEntity.class, AABB.ofSize(pos, 3.0, 3.0, 3.0),
                 p -> p.phase() != TvaPortalEntity.PHASE_CLOSING
                         && p.position().distanceToSqr(pos) < 1.5 * 1.5).isEmpty()) {
-            return;
+            return null;
         }
         TvaPortalEntity portal = new TvaPortalEntity(ModContent.TVA_PORTAL.get(), level);
         portal.setPos(pos);
@@ -115,6 +148,7 @@ public final class ArrivalPortal {
         portal.playOnce(hold);
         level.playSound(null, BlockPos.containing(pos), SoundEvents.RESPAWN_ANCHOR_CHARGE,
                 SoundSource.PLAYERS, 0.5F, 1.4F);
+        return portal;
     }
 
     /** True while a traveller has landed but their portal has not opened yet. */

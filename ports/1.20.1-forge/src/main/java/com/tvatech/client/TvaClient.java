@@ -98,6 +98,7 @@ public final class TvaClient {
                 java.util.List.of("minecraft:overworld", "minecraft:overworld", "minecraft:the_nether"),
                 new int[]{128, -940, 64}, new int[]{71, 64, 62}, new int[]{-256, 512, 8},
                 new long[]{412, 418, 77}, new int[]{14, 9, 3},
+                new int[]{0, 225, -1}, new boolean[]{false, true, false},
                 0, 14, com.tvatech.system.TvaPortalStyle.FACTORY.encode(),
                 com.tvatech.system.TvaPortalStyle.FACTORY.encode())));
     }

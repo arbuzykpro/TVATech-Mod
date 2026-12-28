@@ -53,24 +53,43 @@ public final class TimedoorPortal {
 
     /** Where walking through a door takes you. */
     public record Destination(ServerLevel level, BlockPos pos, long day, int hour,
-                              boolean useTime, boolean tva, boolean cell) {
+                              boolean useTime, boolean tva, boolean cell,
+                              int facing, boolean floor) {
 
         public static Destination to(ServerLevel level, BlockPos pos) {
-            return new Destination(level, pos.immutable(), 0, 0, false, false, false);
+            return new Destination(level, pos.immutable(), 0, 0, false, false, false,
+                    TvaMarks.ANY_FACING, false);
         }
 
         public static Destination timed(ServerLevel level, BlockPos pos,
                                         long day, int hour) {
-            return new Destination(level, pos.immutable(), day, hour, true, false, false);
+            return new Destination(level, pos.immutable(), day, hour, true, false, false,
+                    TvaMarks.ANY_FACING, false);
         }
 
         public static Destination toTva() {
-            return new Destination(null, new BlockPos(0, 0, 0), 0, 0, false, true, false);
+            return new Destination(null, new BlockPos(0, 0, 0), 0, 0, false, true, false,
+                    TvaMarks.ANY_FACING, false);
         }
 
         /** The same trip, run as a time cell - the red trap doorway. */
         public Destination withCell() {
-            return new Destination(level, pos, day, hour, useTime, tva, true);
+            return new Destination(level, pos, day, hour, useTime, tva, true, facing, floor);
+        }
+
+        /** The same trip, with the way you face and where you may land. */
+        public Destination arriving(int facing, boolean floor) {
+            return new Destination(level, pos, day, hour, useTime, tva, cell, facing, floor);
+        }
+
+        /** Where a traveller really comes out, looked up when they step in. */
+        BlockPos landing() {
+            return floor ? TimeTravel.floorSpot(level, pos) : TimeTravel.nearestSafe(level, pos);
+        }
+
+        /** The yaw to arrive with, for someone who walked in with this one. */
+        float yaw(float walkedIn) {
+            return facing == TvaMarks.ANY_FACING ? walkedIn : facing;
         }
     }
 
@@ -106,6 +125,8 @@ public final class TimedoorPortal {
         boolean openerLost;
 
         int age;
+        /** The age at which the door shuts itself. */
+        int expires = LIFETIME;
         int closeAge;
         boolean closing;
 
@@ -271,7 +292,7 @@ public final class TimedoorPortal {
             // rest of the crew can follow through the same doorway.
             if (depart(session, opener)) {
                 session.openerDeparted = true;
-                session.age = session.entity.openTicks();   // a fresh window for whoever follows
+                session.expires = session.age + LIFETIME;   // a full window for whoever follows
             } else {
                 // Refused (no charge, cooling down, ...): the gadget's
                 // feedback already said why. Shut the door as before.
@@ -289,7 +310,7 @@ public final class TimedoorPortal {
             return;
         }
 
-        if (session.age >= LIFETIME) {
+        if (session.age >= session.expires) {
             session.closing = true;
             session.closeAge = 0;
             if (openerHere) {
@@ -396,7 +417,7 @@ public final class TimedoorPortal {
             arrival = new BlockPos(0, TvaVault.FLOOR_Y + 1, TvaVault.ARRIVAL_Z);
         } else {
             target = destination.level();
-            arrival = TimeTravel.nearestSafe(target, destination.pos());
+            arrival = destination.landing();
             if (destination.useTime()) {
                 // The whole doorway shares the clock the owner dialled in,
                 // so a beast stepping in first lands in the same moment.
@@ -409,12 +430,16 @@ public final class TimedoorPortal {
                 entity.getX(), entity.getY() + 1.0, entity.getZ(),
                 24, 0.4, 0.8, 0.4, 0.08);
 
+        entity.setYRot(destination.yaw(entity.getYRot()));
         boolean moved = moveEntity(entity, target,
                 arrival.getX() + 0.5, arrival.getY(), arrival.getZ() + 0.5);
 
         if (moved) {
-            ArrivalPortal.open(target, Vec3.atBottomCenterOf(arrival), entity.getYRot(),
-                    TvaPortalStyle.of(session.player), false);
+            TvaPortalStyle.Look look = TvaPortalStyle.of(session.player);
+            Vec3 spot = Vec3.atBottomCenterOf(arrival);
+            if (!ArrivalPortal.openBehind(target, spot, entity.getYRot(), look, false)) {
+                ArrivalPortal.open(target, spot, entity.getYRot(), look, false);
+            }
             target.playSound(null, arrival, SoundEvents.PORTAL_TRAVEL,
                     SoundSource.PLAYERS, 0.7F, 1.0F);
         }
@@ -459,7 +484,8 @@ public final class TimedoorPortal {
             WorldTime.setTime(destination.level(), destination.day(), destination.hour());
             TimeTravel.markExplicitClock(player);
         }
-        return TimeTravel.hopTo(player, destination.level(), destination.pos());
+        return TimeTravel.hopTo(player, destination.level(), destination.landing(),
+                destination.yaw(player.getYRot()));
     }
 
     /**
@@ -488,9 +514,9 @@ public final class TimedoorPortal {
             WorldTime.setTime(destination.level(), destination.day(), destination.hour());
             TimeTravel.markExplicitClock(player);
         }
-        ServerLevel arrival = destination.level() != null ? destination.level() : player.serverLevel();
-        TimeTravel.travel(player, arrival, destination.pos());
-        TimeTravel.onArrived(player, destination.pos());
+        BlockPos landing = destination.landing();
+        TimeTravel.walkThrough(player, destination.level(), landing, destination.yaw(player.getYRot()));
+        TimeTravel.onArrived(player, landing);
     }
 
     // ------------------------------------------------------------------

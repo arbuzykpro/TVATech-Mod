@@ -172,19 +172,19 @@ public final class TimeTravel {
      * the player.</p>
      */
     public static boolean hop(ServerPlayer player, ItemStack gadget) {
-        return hop(player, gadget, null, null);
+        return hop(player, gadget, null, null, 0.0F);
     }
 
     /**
      * The trip a door was dialled for. Where it goes is up to the door, so it
      * does not matter what the traveller holds by the time they walk in.
      */
-    static boolean hopTo(ServerPlayer player, ServerLevel level, BlockPos pos) {
+    static boolean hopTo(ServerPlayer player, ServerLevel level, BlockPos pos, float yaw) {
         ItemStack gadget = findTemPad(player);
         if (!gadget.isEmpty()) {
             setPin(gadget, level, pos);
         }
-        return hop(player, gadget, level, pos);
+        return hop(player, gadget, level, pos, yaw);
     }
 
     /** The TemPad in hand, else any carried one, else an empty stack. */
@@ -204,8 +204,8 @@ public final class TimeTravel {
         return ItemStack.EMPTY;
     }
 
-    private static boolean hop(ServerPlayer player, ItemStack gadget, ServerLevel level, BlockPos pos) {
-        boolean started = startHop(player, gadget, level, pos);
+    private static boolean hop(ServerPlayer player, ItemStack gadget, ServerLevel level, BlockPos pos, float yaw) {
+        boolean started = startHop(player, gadget, level, pos, yaw);
         if (!started) {
             // The menu sets the clock before asking for the jump, so a refused
             // jump has to drop that flag instead of leaving it set forever.
@@ -227,7 +227,7 @@ public final class TimeTravel {
     }
 
     private static boolean startHop(ServerPlayer player, ItemStack gadget,
-                                    ServerLevel dialledLevel, BlockPos dialled) {
+                                    ServerLevel dialledLevel, BlockPos dialled, float yaw) {
         if (!TvaConfig.allowTemporalHop) {
             TvaFeedback.actionBar(player, TvaMessages.travelDisabled());
             return false;
@@ -296,6 +296,13 @@ public final class TimeTravel {
         // Every real jump leaves temporal residue, however short the hop.
         TimeGlitch.noteUse(player, player.blockPosition(), destination, TvaConfig.timeShiftHours);
 
+        if (dialled != null) {
+            // The door already did the waiting: stepping in is stepping out.
+            walkThrough(player, target, destination, yaw);
+            onArrived(player, destination);
+            return true;
+        }
+
         int duration = TemporalTravelFX.durationTicks();
         if (duration > 0) {
             return TemporalTravelFX.begin(player, target, destination, duration);
@@ -353,6 +360,19 @@ public final class TimeTravel {
     /** Performs the actual move: a puff of particles here, a portal over there. */
     public static void travel(ServerPlayer player, ServerLevel level, BlockPos destination) {
         ServerLevel from = (ServerLevel) player.level();
+        move(player, level, destination, player.getYRot());
+        ArrivalPortal.greet(player, from);
+    }
+
+    /** The move through a door: you come out of one just behind your back. */
+    static void walkThrough(ServerPlayer player, ServerLevel level, BlockPos destination, float yaw) {
+        ServerLevel from = (ServerLevel) player.level();
+        move(player, level, destination, yaw);
+        ArrivalPortal.stepOut(player, from);
+    }
+
+    private static void move(ServerPlayer player, ServerLevel level, BlockPos destination, float yaw) {
+        ServerLevel from = (ServerLevel) player.level();
         BlockPos origin = player.blockPosition();
 
         from.sendParticles(ParticleTypes.PORTAL,
@@ -361,12 +381,17 @@ public final class TimeTravel {
         from.playSound(null, origin, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.8F, 1.2F);
 
         // Full player teleport (resets the camera and chunk tracking).
-        player.teleportTo(level,
-                destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5,
-                java.util.Set.of(), player.getYRot(), player.getXRot(), true);
+        if (player.connection != null) {
+            player.teleportTo(level,
+                    destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5,
+                    java.util.Set.of(), yaw, player.getXRot(), true);
+        } else {
+            // A self-test player has no client to teleport.
+            player.setPos(destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5);
+            player.setYRot(yaw);
+        }
 
         ServerLevel target = player.level();
-        ArrivalPortal.greet(player, from);
         target.playSound(null, destination, SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.7F, 1.0F);
     }
 
@@ -411,6 +436,58 @@ public final class TimeTravel {
         return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
                 && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
                 && TvaVault.allows(level, pos);
+    }
+
+    /**
+     * The ground nearest to a spot: straight down when it hangs in the air,
+     * the closest place to stand when it is buried or over something deadly.
+     */
+    static BlockPos floorSpot(ServerLevel level, BlockPos wanted) {
+        if (TemPadMenu.TVA.equals(level.dimension())) {
+            return nearestSafe(level, wanted);
+        }
+        BlockPos near = wanted;
+        for (BlockPos at = wanted; isOpen(level, at) && at.getY() > level.getMinY(); at = at.below()) {
+            if (hasFloor(level, at)) {
+                return at;
+            }
+            if (!isOpen(level, at.below())) {
+                // Lava, most likely: look around its surface instead.
+                near = at;
+            }
+        }
+        for (int radius = 1; radius <= 24; radius++) {
+            BlockPos best = null;
+            for (BlockPos at : BlockPos.betweenClosed(near.offset(-radius, -radius, -radius),
+                    near.offset(radius, radius, radius))) {
+                int reach = Math.max(Math.abs(at.getX() - near.getX()),
+                        Math.max(Math.abs(at.getY() - near.getY()), Math.abs(at.getZ() - near.getZ())));
+                if (reach == radius && (best == null || at.distSqr(near) < best.distSqr(near))
+                        && isOpen(level, at) && hasFloor(level, at)) {
+                    best = at.immutable();
+                }
+            }
+            if (best != null) {
+                return best;
+            }
+        }
+        return nearestSafe(level, wanted);
+    }
+
+    /** Room for a player, and no lava in it. */
+    private static boolean isOpen(ServerLevel level, BlockPos pos) {
+        return isSafe(level, pos) && !isLava(level, pos) && !isLava(level, pos.above());
+    }
+
+    private static boolean isLava(ServerLevel level, BlockPos pos) {
+        return level.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA);
+    }
+
+    /** Something to stand on, or water to float on. */
+    private static boolean hasFloor(ServerLevel level, BlockPos pos) {
+        BlockPos under = pos.below();
+        return !level.getBlockState(under).getCollisionShape(level, under).isEmpty()
+                || level.getFluidState(under).is(net.minecraft.tags.FluidTags.WATER);
     }
 
     /** Searches outwards for somewhere that will not drop the player into lava. */

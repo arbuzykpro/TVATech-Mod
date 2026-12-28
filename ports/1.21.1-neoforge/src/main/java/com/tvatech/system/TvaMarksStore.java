@@ -73,7 +73,9 @@ public final class TvaMarksStore extends SavedData {
                         entry.has("y") ? entry.get("y").getAsInt() : 0,
                         entry.has("z") ? entry.get("z").getAsInt() : 0,
                         entry.has("day") ? entry.get("day").getAsLong() : 0L,
-                        entry.has("hour") ? entry.get("hour").getAsInt() : 0));
+                        entry.has("hour") ? entry.get("hour").getAsInt() : 0,
+                        entry.has("facing") ? entry.get("facing").getAsInt() : TvaMarks.ANY_FACING,
+                        entry.has("floor") && entry.get("floor").getAsBoolean()));
             }
         } catch (Exception ignored) {
             // A torn entry can never be worse than an empty list.
@@ -94,6 +96,8 @@ public final class TvaMarksStore extends SavedData {
             entry.addProperty("z", mark.z());
             entry.addProperty("day", mark.markedDay());
             entry.addProperty("hour", mark.markedHour());
+            entry.addProperty("facing", mark.facing());
+            entry.addProperty("floor", mark.floor());
             root.add(entry);
         }
         return root.toString();

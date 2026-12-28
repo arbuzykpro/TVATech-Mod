@@ -269,6 +269,10 @@ public final class TvaNetwork {
     public static final int MENU_PORTAL_TEST = 13;
     /** To the TVA, or home again from there. */
     public static final int MENU_TVA = 14;
+    /** Arrival direction of a mark; the hour field carries the yaw, or -1. */
+    public static final int MENU_MARK_FACING = 15;
+    /** Ground landing of a mark, on or off; the useTime field carries it. */
+    public static final int MENU_MARK_FLOOR = 16;
 
     // ------------------------------------------------------------------
     // Server -> client: the TemPad destination menu
@@ -276,6 +280,7 @@ public final class TvaNetwork {
     public record OpenTemPadMenuPayload(List<String> labels, List<String> dimensions,
                                          int[] xs, int[] ys, int[] zs,
                                          long[] markedDays, int[] markedHours,
+                                         int[] facings, boolean[] floors,
                                          long day, int hour, String portal,
                                          String portalDefault) implements CustomPacketPayload {
 
@@ -293,6 +298,8 @@ public final class TvaNetwork {
                         buf.writeVarInt(value.zs[i]);
                         buf.writeVarLong(value.markedDays[i]);
                         buf.writeVarInt(value.markedHours[i]);
+                        buf.writeVarInt(value.facings[i]);
+                        buf.writeBoolean(value.floors[i]);
                     }
                     buf.writeVarLong(value.day);
                     buf.writeVarInt(value.hour);
@@ -307,6 +314,8 @@ public final class TvaNetwork {
                     int[] zs = new int[size];
                     long[] days = new long[size];
                     int[] hours = new int[size];
+                    int[] facings = new int[size];
+                    boolean[] floors = new boolean[size];
                     for (int i = 0; i < size; i++) {
                         labels.add(buf.readUtf(64));
                         dims.add(buf.readUtf(128));
@@ -315,10 +324,12 @@ public final class TvaNetwork {
                         zs[i] = buf.readVarInt();
                         days[i] = buf.readVarLong();
                         hours[i] = buf.readVarInt();
+                        facings[i] = buf.readVarInt();
+                        floors[i] = buf.readBoolean();
                     }
                     long day = buf.readVarLong();
                     int hour = buf.readVarInt();
-                    return new OpenTemPadMenuPayload(labels, dims, xs, ys, zs, days, hours,
+                    return new OpenTemPadMenuPayload(labels, dims, xs, ys, zs, days, hours, facings, floors,
                             day, hour, buf.readUtf(64), buf.readUtf(64));
                 });
 

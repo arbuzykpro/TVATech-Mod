@@ -50,6 +50,8 @@ public final class TemPadMenu {
         int[] zs = new int[marks.size()];
         long[] days = new long[marks.size()];
         int[] hours = new int[marks.size()];
+        int[] facings = new int[marks.size()];
+        boolean[] floors = new boolean[marks.size()];
 
         for (int i = 0; i < marks.size(); i++) {
             TvaMarks.Mark mark = marks.get(i);
@@ -60,10 +62,12 @@ public final class TemPadMenu {
             zs[i] = mark.z();
             days[i] = mark.markedDay();
             hours[i] = mark.markedHour();
+            facings[i] = mark.facing();
+            floors[i] = mark.floor();
         }
 
         TvaNetwork.sendToPlayer(player, new TvaNetwork.OpenTemPadMenuPayload(
-                labels, dims, xs, ys, zs, days, hours, day, hour,
+                labels, dims, xs, ys, zs, days, hours, facings, floors, day, hour,
                 TvaPortalStyle.of(player).encode(), TvaPortalStyle.defaults().encode()));
     }
 
@@ -109,7 +113,8 @@ public final class TemPadMenu {
                 }
                 long[] now = WorldTime.now(level);
                 marks.add(new TvaMarks.Mark(TvaMarks.nextLabelPublic(marks), dim,
-                        action.mx(), action.my(), action.mz(), now[0], (int) now[1]));
+                        action.mx(), action.my(), action.mz(), now[0], (int) now[1],
+                        TvaMarks.facingOf(player), false));
                 TvaMarks.writePublic(player, marks);
                 TvaFeedback.actionBar(player, TvaMessages.markMade(String.valueOf(marks.size())));
                 pushState(player, marks.size() - 1, now[0], (int) now[1]);
@@ -126,6 +131,8 @@ public final class TemPadMenu {
                 long[] now = WorldTime.now(level);
                 pushState(player, action.index(), now[0], (int) now[1]);
             }
+            case TvaNetwork.MENU_MARK_FACING -> TvaMarks.setFacing(player, action.index(), action.hour());
+            case TvaNetwork.MENU_MARK_FLOOR -> TvaMarks.setFloor(player, action.index(), action.useTime());
             case TvaNetwork.MENU_PORTAL_STYLE -> savePortalLook(player, action.name());
             case TvaNetwork.MENU_PORTAL_TEST -> {
                 if (!TimedoorPortal.preview(player, action.cell())) {
@@ -204,6 +211,7 @@ public final class TemPadMenu {
         TimedoorPortal.Destination door = action.useTime()
                 ? TimedoorPortal.Destination.timed(markLevel, destination, Math.max(0, action.day()), action.hour())
                 : TimedoorPortal.Destination.to(markLevel, destination);
+        door = door.arriving(mark.facing(), mark.floor());
         if (action.cell()) {
             door = door.withCell();
         }
@@ -271,7 +279,7 @@ public final class TemPadMenu {
         target.playSound(null, arrival,
                 net.minecraft.sounds.SoundEvents.PORTAL_TRAVEL,
                 net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.5F);
-        ArrivalPortal.greet(player, from);
+        ArrivalPortal.stepOut(player, from);
 
         TimeTravel.log(player, "Went past the first hour - to the End of Time");
         TvaFeedback.actionBar(player, TvaMessages.arrivedTva());

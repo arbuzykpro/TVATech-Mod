@@ -42,6 +42,11 @@ public class TempadMenuScreen extends Screen {
     private static final int DIAL_VALUE = 64;
     private static final int DIAL_PLUS = 128;
     private static final int TOGGLE_W = 80;
+    /** The two arrival switches at the right of the selected mark. */
+    private static final int SWITCH_W = 66;
+    private static final int SWITCH_H = 12;
+    /** Every 45 degrees of yaw, starting at 0. */
+    private static final String[] COMPASS = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
     /** Height of one MANUAL-view input row. */
     private static final int BOX_H = 13;
     /** Vertical stride of a MANUAL-view input row. */
@@ -333,7 +338,7 @@ public class TempadMenuScreen extends Screen {
             drawManual(graphics, mouseX, mouseY, partialTick);
         } else {
             drawMarkList(graphics, mouseX, mouseY);
-            drawSelected(graphics);
+            drawSelected(graphics, mouseX, mouseY);
             drawTime(graphics, mouseX, mouseY);
         }
         drawButtons(graphics, mouseX, mouseY);
@@ -418,7 +423,7 @@ public class TempadMenuScreen extends Screen {
         return String.format("d%d %d %s", data.markedDays()[index], display, hour < 12 ? "AM" : "PM");
     }
 
-    private void drawSelected(GuiGraphics graphics) {
+    private void drawSelected(GuiGraphics graphics, int mouseX, int mouseY) {
         TvaUi.panel(graphics, UI, contentX - 3, infoY, contentW + 6, infoH);
         if (selected >= 0 && selected < data.labels().size()) {
             graphics.drawString(this.font,
@@ -427,10 +432,34 @@ public class TempadMenuScreen extends Screen {
                     contentX + 3, infoY + 5, TEXT, false);
             graphics.drawString(this.font, Component.literal(shortDimension(selected)),
                     contentX + 3, infoY + infoH - 11, TEXT_DIM, false);
+            drawButton(graphics, switchX(), infoY + 1, SWITCH_W, SWITCH_H,
+                    Component.translatable("tvatech.tempad.face", facingName(data.facings()[selected])),
+                    hovered(mouseX, mouseY, switchX(), infoY + 1, SWITCH_W, SWITCH_H), true);
+            boolean floor = data.floors()[selected];
+            TvaUi.button(graphics, this.font, UI, switchX(), infoY + 1 + SWITCH_H, SWITCH_W, SWITCH_H,
+                    Component.translatable(floor ? "tvatech.tempad.floor_on" : "tvatech.tempad.floor_off"),
+                    hovered(mouseX, mouseY, switchX(), infoY + 1 + SWITCH_H, SWITCH_W, SWITCH_H), true, floor);
         } else {
             graphics.drawString(this.font, Component.translatable("tvatech.tempad.select_hint"),
                     contentX + 3, infoY + 5, TEXT_DIM, false);
         }
+    }
+
+    private int switchX() {
+        return contentX + contentW - SWITCH_W + 2;
+    }
+
+    private static String facingName(int facing) {
+        return facing < 0 ? "ANY" : COMPASS[Math.round(facing / 45.0F) % 8];
+    }
+
+    /** Clockwise from north, then back to no direction at all. */
+    private static int nextFacing(int facing) {
+        if (facing < 0) {
+            return 180;
+        }
+        int next = (Math.round(facing / 45.0F) + 1) * 45 % 360;
+        return next == 180 ? -1 : next;
     }
 
     private String shortDimension(int index) {
@@ -713,6 +742,24 @@ public class TempadMenuScreen extends Screen {
             int ry = listY + i * ROW_H;
             if (hovered(mx, my, contentX, ry, contentW, ROW_H)) {
                 selected = scroll + i;
+                return true;
+            }
+        }
+
+        // the selected mark's arrival switches
+        if (selected >= 0 && selected < data.labels().size()) {
+            if (hovered(mx, my, switchX(), infoY + 1, SWITCH_W, SWITCH_H)) {
+                int next = nextFacing(data.facings()[selected]);
+                data.facings()[selected] = next;
+                TvaNetwork.sendToServer(new TvaNetwork.TemPadMenuActionPayload(
+                        TvaNetwork.MENU_MARK_FACING, selected, 0, next, false, ""));
+                return true;
+            }
+            if (hovered(mx, my, switchX(), infoY + 1 + SWITCH_H, SWITCH_W, SWITCH_H)) {
+                boolean floor = !data.floors()[selected];
+                data.floors()[selected] = floor;
+                TvaNetwork.sendToServer(new TvaNetwork.TemPadMenuActionPayload(
+                        TvaNetwork.MENU_MARK_FLOOR, selected, 0, 0, floor, ""));
                 return true;
             }
         }
