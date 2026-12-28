@@ -73,7 +73,17 @@ The same text goes on every file. Cover everything since the last *uploaded* ver
 
 If the network protocol changed, add: `[changed] Servers and players both need <version>.`
 
-### CurseForge upload (from chat)
+### CurseForge upload by API (works from the cloud, used for 5.2.0)
+
+- `POST https://minecraft.curseforge.com/api/projects/1752169/upload-file`, multipart: `metadata` (JSON) and `file` (the jar).
+- The token is a network secret on the owner's cloud environment (header `X-Api-Token`), added by the proxy. Never ask for it in chat.
+- Metadata: `changelog`, `changelogType` "html" with `<br>` between lines, `displayName` = the jar name, `releaseType` "release",
+  `gameVersions` = [Minecraft, loader, 9638 Client, 9639 Server].
+- Ids: 26.3 = 17045, 1.21.1 = 11779, 1.21 = 11457, 1.20.1 = 9990. Forge 7498, Fabric 7499, NeoForge 10150. Look up new ones at `/api/game/versions`.
+- The 26.3 Forge build makes `tvatech-<v>.jar`: rename it to the release name first.
+- The API cannot read comments, edit the page or show files back. Upload one by one and stop on any error, so nothing goes up twice.
+
+### CurseForge upload by browser (from chat)
 
 - Needs a browser where the user has signed in. Never ask for or type the password.
 - The older site (`legacy.curseforge.com`) has the upload form that worked.
@@ -111,4 +121,4 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 
 ## Status
 
-5.1.0 is the latest version on CurseForge. 5.2.0 (door directions, floor switch, instant doors) is built but not uploaded.
+5.2.0 is the latest version. All seven files were uploaded to CurseForge on 2026-12-28.
