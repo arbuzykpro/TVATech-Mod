@@ -20,6 +20,8 @@ final class PersonLooks {
     private static final ResourceLocation[] BRUISERS = skins("bruiser", 2);
     private static final ResourceLocation[] TRICKSTER = skins("trickster", 1);
 
+    private static final ResourceLocation[] REMAINS = skins("remains", 1);
+
     private static ResourceLocation[] skins(String name, int count) {
         ResourceLocation[] out = new ResourceLocation[count];
         for (int i = 0; i < count; i++) {
@@ -37,6 +39,7 @@ final class PersonLooks {
             case TvaPerson.RUNNER, TvaPerson.DOUBLE -> RUNNERS;
             case TvaPerson.BRUISER -> BRUISERS;
             case TvaPerson.TRICKSTER -> TRICKSTER;
+            case TvaPerson.REMAINS -> REMAINS;
             default -> CLERKS;
         };
         return set[Math.floorMod(look, set.length)];

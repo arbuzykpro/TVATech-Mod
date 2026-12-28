@@ -35,6 +35,8 @@ public final class TvaConfig {
     public static boolean voidEnabled = true;
     /** People work at the TVA, and Mobius hands out variant hunts. */
     public static boolean tvaStaff = true;
+    /** Too much time travel grows a branch, and brings the Minutemen. */
+    public static boolean nexusEvents = true;
     /** An overfed Temporal Loom blows up. When off it only shuts down. */
     public static boolean loomExplodes = true;
     public static boolean shiftWorldTime = true;
@@ -99,9 +101,10 @@ public final class TvaConfig {
                 noodleEnabled = noodle == null || !"false".equalsIgnoreCase(noodle.getAsString());
                 voidEnabled = toggle(json, "voidEnabled");
                 tvaStaff = toggle(json, "tvaStaff");
+                nexusEvents = toggle(json, "nexusEvents");
                 loomExplodes = toggle(json, "loomExplodes");
                 if (noodle == null || json.get("voidEnabled") == null || json.get("loomExplodes") == null
-                        || json.get("tvaStaff") == null) {
+                        || json.get("tvaStaff") == null || json.get("nexusEvents") == null) {
                     save();
                 }
             } else {
@@ -136,6 +139,7 @@ public final class TvaConfig {
             json.addProperty("noodleEnabled", noodleEnabled);
             json.addProperty("voidEnabled", voidEnabled);
             json.addProperty("tvaStaff", tvaStaff);
+            json.addProperty("nexusEvents", nexusEvents);
             json.addProperty("loomExplodes", loomExplodes);
             Path parent = CONFIG_FILE.getParent();
             if (parent != null) {

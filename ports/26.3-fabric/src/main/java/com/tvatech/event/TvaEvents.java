@@ -80,6 +80,7 @@ public final class TvaEvents {
             com.tvatech.system.MissMinutes.clear(player.getUUID());
             com.tvatech.system.TheVoid.clear(player.getUUID());
             com.tvatech.system.VariantHunts.clear(player.getUUID());
+            com.tvatech.system.NexusEvents.clear(player.getUUID());
         });
         // Anything said with the Minutes prefix goes to Miss Minutes.
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) ->
@@ -145,6 +146,8 @@ public final class TvaEvents {
         com.tvatech.system.TheVoid.tick(server);
         com.tvatech.system.TvaStaff.tick(server);
         com.tvatech.system.VariantHunts.tick(server);
+        com.tvatech.system.Career.tick(server);
+        com.tvatech.system.NexusEvents.tick(server);
         com.tvatech.system.TimeCells.tick(server);
         // Collared creatures file where they stand, for the rewind.
         com.tvatech.system.TimeCollar.tick(server);
@@ -206,6 +209,12 @@ public final class TvaEvents {
         if (stack.is(ModContent.MOBIUS_MOBILE.get())) {
             if (player instanceof ServerPlayer serverPlayer) {
                 MobileAbilities.pushState(serverPlayer);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (stack.is(ModContent.TVA_BADGE.get())) {
+            if (player instanceof ServerPlayer owner) {
+                com.tvatech.system.Career.open(owner);
             }
             return InteractionResult.SUCCESS;
         }

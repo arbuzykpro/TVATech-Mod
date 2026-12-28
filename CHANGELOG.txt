@@ -1,5 +1,19 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+6.0.0 (all active versions)
+- The Citadel at the End of Time: Alioth guards something after all. In the Void, sneak and look it in the eyes until it lets you pass, then walk through the door it leaves behind.
+- He Who Remains sits in the Citadel and makes you an offer, once per player. Take his place, and Alioth obeys you and nobody arrests you for nexus events. Or fight him, and win an Endless Battery that powers every gadget and never runs dry, but branches grow twice as fast for you.
+- Losing that fight does not kill you. You are sent home and can try again.
+- Nexus events: too many time jumps in a short while grow a red branch in the Overworld. Stand at its root for six seconds to mend it and earn merits.
+- If the branch reaches the red line after three minutes, three Minutemen come for you. Outrun them for a minute, or you are arrested and put on trial: pay a fine, admit it and lose half your levels, or argue and risk the Void.
+- TVA career: your first closed case earns you a TVA Badge. Right-click it for three missions a day, paid in merits.
+- Hunters can take a hired variant along on hunts, and it fights on your side.
+- Analysts get their own office at the TVA. Furnish it however you like, it stays that way.
+- The arrival portal now opens behind you by default, however you travel. If a wall is in the way, it opens in front of you.
+- Five new advancements, three new pages in the field manual, and Miss Minutes knows about all of it.
+- Off switch for nexus events: nexusEvents in config/tvatech.json (on 26.3 Forge, in the mod's own config file).
+- The server and all players need 6.0.0.
+
 5.2.0 (all active versions)
 - Walking through a TemPad door is instant. Before, you walked right through it and were only pulled away a moment later.
 - You come out of a door that already stands open one block behind you. If a wall is in the way, it opens in front of you as before.

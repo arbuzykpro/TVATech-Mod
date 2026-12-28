@@ -1,6 +1,7 @@
 package com.tvatech.client;
 
 import com.tvatech.entity.TvaPerson;
+import com.tvatech.system.Career;
 import com.tvatech.system.TvaStaff;
 import com.tvatech.system.VariantHunts;
 import net.minecraft.client.Minecraft;
@@ -10,7 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Mobius' desk, and the verdict in court.
+ * Mobius' desk, the verdict in court, your own trial, your badge, and the
+ * offer at the end of time.
  *
  * <p>The server sends the whole page as a row of numbers; every button is a
  * {@code /tvacase} command, which the server checks again.</p>
@@ -26,8 +28,15 @@ public class CaseFileScreen extends Screen {
 
     private static final TvaUi.Theme UI = TvaUi.AMBER;
 
+    private static final int DESK = 0;
+    private static final int COURT = 1;
+    private static final int TRIAL = 2;
+    private static final int BADGE = 3;
+    private static final int OFFER = 4;
+    private static final String[] TITLES = {"title", "court", "trial", "badge", "offer"};
+
     private final int[] data;
-    private final boolean court;
+    private final int page;
     private int winX;
     private int winY;
     private int winH;
@@ -40,11 +49,11 @@ public class CaseFileScreen extends Screen {
     public CaseFileScreen(String text) {
         super(Component.translatable("tvatech.screen.case.title"));
         String[] parts = text.split(",");
-        data = new int[Math.max(13, parts.length)];
+        data = new int[Math.max(24, parts.length)];
         for (int i = 0; i < parts.length; i++) {
             data[i] = Integer.parseInt(parts[i]);
         }
-        court = data[0] == 1;
+        page = Math.max(DESK, Math.min(OFFER, data[0]));
     }
 
     private int merits() {
@@ -57,7 +66,7 @@ public class CaseFileScreen extends Screen {
 
     @Override
     protected void init() {
-        winH = court ? COURT_H : WIN_H;
+        winH = page == DESK || page == BADGE ? WIN_H : COURT_H;
         winX = (this.width - WIN_W) / 2;
         winY = (this.height - winH) / 2;
         x = winX + 12;
@@ -75,13 +84,17 @@ public class CaseFileScreen extends Screen {
         hot = null;
         TvaUi.shell(graphics, UI, winX, winY, WIN_W, winH);
         TvaUi.glass(graphics, UI, winX + 6, winY + 6, WIN_W - 12, winH - 12);
-        TvaUi.title(graphics, this.font, UI, line(court ? "screen.case.court" : "screen.case.title"), x, winY + 12, w);
+        TvaUi.title(graphics, this.font, UI, line("screen.case." + TITLES[page]), x, winY + 12, w);
         Component purse = line("screen.case.merits", String.valueOf(merits()));
-        graphics.drawString(this.font, purse, x + w - this.font.width(purse), winY + 12, UI.text(), false);
-        if (court) {
-            drawCourt(graphics, mouseX, mouseY);
-        } else {
-            drawDesk(graphics, mouseX, mouseY);
+        if (page != OFFER) {
+            graphics.drawString(this.font, purse, x + w - this.font.width(purse), winY + 12, UI.text(), false);
+        }
+        switch (page) {
+            case COURT -> drawCourt(graphics, mouseX, mouseY);
+            case TRIAL -> drawTrial(graphics, mouseX, mouseY);
+            case BADGE -> drawBadge(graphics, mouseX, mouseY);
+            case OFFER -> drawThrone(graphics, mouseX, mouseY);
+            default -> drawDesk(graphics, mouseX, mouseY);
         }
         TvaUi.powerOn(graphics, UI, winX + 6, winY + 6, WIN_W - 12, winH - 12);
     }
@@ -108,6 +121,9 @@ public class CaseFileScreen extends Screen {
             y += (ROW_H + 2) * 3;
         }
         graphics.drawString(this.font, line("screen.case.shop"), x, y + 2, UI.bright(), false);
+        if (data[2] > 0) {
+            button(graphics, mouseX, mouseY, x + w - BUTTON_W, y - 2, BUTTON_W, line("screen.case.badge"), true, true, "career");
+        }
         y += 13;
         int cell = (w - 4) / 2;
         for (int i = 0; i < VariantHunts.WARES.size(); i++) {
@@ -196,6 +212,93 @@ public class CaseFileScreen extends Screen {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Your own trial, and the offer
+    // ------------------------------------------------------------------
+
+    private void drawTrial(GuiGraphics graphics, int mouseX, int mouseY) {
+        int y = winY + 29;
+        graphics.drawString(this.font, line("screen.case.trial_1"), x, y, UI.bright(), false);
+        graphics.drawString(this.font, line("screen.case.trial_2"), x, y + 11, UI.dim(), false);
+        y += 27;
+        String[] keys = {"pay", "admit", "argue"};
+        for (int i = 0; i < 3; i++) {
+            boolean enabled = i > 0 || merits() >= data[7];
+            button(graphics, mouseX, mouseY, x, y, BUTTON_W, line("trial.button." + keys[i]), enabled, true, "plead " + i);
+            graphics.drawString(this.font, line("trial.effect." + keys[i], String.valueOf(i == 0 ? data[7] : data[8])),
+                    x + BUTTON_W + 7, y + 3, enabled ? UI.text() : UI.dim(), false);
+            y += BUTTON_H + 5;
+        }
+    }
+
+    private void drawThrone(GuiGraphics graphics, int mouseX, int mouseY) {
+        int y = winY + 29;
+        graphics.drawString(this.font, line("screen.case.offer_1"), x, y, UI.bright(), false);
+        graphics.drawString(this.font, line("screen.case.offer_2"), x, y + 11, UI.dim(), false);
+        y += 27;
+        String[] keys = {"take", "fight", "think"};
+        for (int i = 0; i < 3; i++) {
+            button(graphics, mouseX, mouseY, x, y, BUTTON_W, line("offer.button." + keys[i]), true, true, "citadel " + i);
+            graphics.drawString(this.font, line("offer.effect." + keys[i]), x + BUTTON_W + 7, y + 3, UI.text(), false);
+            y += BUTTON_H + 5;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // The badge
+    // ------------------------------------------------------------------
+
+    private void drawBadge(GuiGraphics graphics, int mouseX, int mouseY) {
+        int y = winY + 27;
+        int left = VariantHunts.toNextRank(data[2]);
+        graphics.drawString(this.font, left == 0
+                ? line("screen.case.rank_top", line("rank." + rank()), String.valueOf(data[2]))
+                : line("screen.case.rank", line("rank." + rank()), String.valueOf(data[2]), String.valueOf(left)),
+                x, y, UI.dim(), false);
+        y += 14;
+        graphics.drawString(this.font, line("screen.case.missions"), x, y, UI.bright(), false);
+        y += 11;
+        for (int i = 0; i < Career.MISSIONS; i++) {
+            int done = data[8 + i * 3];
+            int goal = Math.max(1, data[9 + i * 3] / 100);
+            int pay = data[9 + i * 3] % 100;
+            TvaUi.panel(graphics, UI, x, y, w, 21);
+            graphics.drawString(this.font, line("mission." + data[7 + i * 3], String.valueOf(goal)), x + 6, y + 3,
+                    done >= goal ? UI.dim() : UI.bright(), false);
+            Component reward = done >= goal ? line("screen.case.mission_done")
+                    : line("screen.case.mission_pay", String.valueOf(done), String.valueOf(goal), String.valueOf(pay));
+            graphics.drawString(this.font, reward, x + w - 6 - this.font.width(reward), y + 3, UI.text(), false);
+            TvaUi.meter(graphics, UI, x + 6, y + 13, w - 12, 5, Math.min(1.0F, done / (float) goal));
+            y += 23;
+        }
+        y += 3;
+        // Partners
+        boolean may = rank() >= Career.PARTNER_RANK;
+        graphics.drawString(this.font, may ? line(data[6] == 0 ? "screen.case.partner_none" : "screen.case.partner")
+                : line("screen.case.partner_locked", line("rank." + Career.PARTNER_RANK)), x, y, UI.bright(), false);
+        y += 11;
+        int cell = (w - 4) / 2;
+        for (int i = 0; i < TvaStaff.CREW; i++) {
+            int packed = data[19 + i];
+            boolean chosen = packed != 0 && data[16] == i + 1;
+            Component label = packed == 0 ? line("screen.case.empty")
+                    : line("screen.case.name", VariantHunts.code((packed - 1) % 10000),
+                            line("case.kind." + ((packed - 1) / 10000 - TvaPerson.RUNNER)));
+            button(graphics, mouseX, mouseY, x + i % 2 * (cell + 4), y + i / 2 * (BUTTON_H + 2), cell, label,
+                    may && packed != 0, chosen, "partner " + i);
+        }
+        y += (BUTTON_H + 2) * 2 + 3;
+        // The office, and how the timeline is holding up
+        int office = data[17];
+        Component where = office == Career.OFFICE_LOCKED ? line("screen.case.office_locked", line("rank." + Career.OFFICE_RANK))
+                : line(office == Career.OFFICE_INSIDE ? "screen.case.office_leave" : office == Career.OFFICE_FAR
+                        ? "screen.case.office_far" : "screen.case.office");
+        button(graphics, mouseX, mouseY, x, y, cell, where, office >= Career.OFFICE_READY, true, "office");
+        Component strain = line("screen.case.strain", String.valueOf(data[18]));
+        graphics.drawString(this.font, strain, x + cell + 8, y, UI.dim(), false);
+        TvaUi.meter(graphics, UI, x + cell + 8, y + 9, cell - 8, 5, data[18] / 100.0F);
+    }
+
     private void button(GuiGraphics graphics, int mouseX, int mouseY, int bx, int by, int width,
                         Component label, boolean enabled, boolean lit, String command) {
         boolean over = mouseX >= bx && mouseX < bx + width && mouseY >= by && mouseY < by + BUTTON_H;
@@ -210,7 +313,7 @@ public class CaseFileScreen extends Screen {
         var player = Minecraft.getInstance().player;
         if (hot != null && player != null) {
             player.connection.sendCommand("tvacase " + hot);
-            if (!hot.startsWith("buy") && !hot.equals("drop")) {
+            if (!hot.startsWith("buy") && !hot.equals("drop") && !hot.equals("career") && !hot.startsWith("partner")) {
                 onClose();
             }
             return true;

@@ -74,6 +74,8 @@ public final class TvaEvents {
             com.tvatech.system.TheVoid.tick(event.server());
             com.tvatech.system.TvaStaff.tick(event.server());
             com.tvatech.system.VariantHunts.tick(event.server());
+            com.tvatech.system.Career.tick(event.server());
+            com.tvatech.system.NexusEvents.tick(event.server());
             com.tvatech.system.TimeCells.tick(event.server());
             // Collared creatures file where they stand, for the rewind.
             com.tvatech.system.TimeCollar.tick(event.server());
@@ -118,6 +120,7 @@ public final class TvaEvents {
             com.tvatech.system.MissMinutes.clear(event.getEntity().getUUID());
             com.tvatech.system.TheVoid.clear(event.getEntity().getUUID());
             com.tvatech.system.VariantHunts.clear(event.getEntity().getUUID());
+            com.tvatech.system.NexusEvents.clear(event.getEntity().getUUID());
         });
         PlayerEvent.PlayerChangedDimensionEvent.BUS.addListener(event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
@@ -271,6 +274,13 @@ public final class TvaEvents {
         if (stack.is(ModContent.MOBIUS_MOBILE.get())) {
             if (player instanceof ServerPlayer serverPlayer) {
                 MobileAbilities.pushState(serverPlayer);
+            }
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return true;
+        }
+        if (stack.is(ModContent.TVA_BADGE.get())) {
+            if (player instanceof ServerPlayer owner) {
+                com.tvatech.system.Career.open(owner);
             }
             event.setCancellationResult(InteractionResult.SUCCESS);
             return true;

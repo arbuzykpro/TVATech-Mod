@@ -208,6 +208,10 @@ public final class TvaStaff {
     }
 
     private static TvaPerson start(ServerLevel level, Post post) {
+        return start(level, post, new Vec3(post.x, post.y, post.z));
+    }
+
+    private static TvaPerson start(ServerLevel level, Post post, Vec3 at) {
         TvaPerson person = new TvaPerson(ModContent.PERSON.get(), level);
         person.become(post.role, post.look, post.face);
         person.setEmployed(true);
@@ -215,7 +219,7 @@ public final class TvaStaff {
         person.setCuffed(post.cuffed);
         person.setNoGravity(post.sitting || post.floating);
         person.noPhysics = post.sitting || post.floating;
-        person.setPos(post.x, post.y, post.z);
+        person.setPos(at.x, at.y, at.z);
         turn(person, post.yaw);
         person.setCustomName(post.name);
         dress(person, post.look);
@@ -343,6 +347,23 @@ public final class TvaStaff {
         return count;
     }
 
+    /** Who is hired for this slot, as one number, or 0. */
+    static int packed(ServerPlayer player, int slot) {
+        return TvaData.entityInt(player, KEY_CREW + slot, 0);
+    }
+
+    /** One of them away from the building, on a case. */
+    static TvaPerson partner(ServerPlayer player, int slot, ServerLevel level, Vec3 at) {
+        int packed = packed(player, slot);
+        Post post = hired(player, slot, (packed - 1) / 10000, (packed - 1) % 10000, "");
+        return start(level, post, at);
+    }
+
+    /** A Minuteman on an errand outside the building. */
+    static TvaPerson officer(ServerLevel level, Vec3 at, int look) {
+        return start(level, new Post(TvaPerson.MINUTEMAN, look, at.x, at.y, at.z, 0.0F), at);
+    }
+
     /** Puts a variant on the payroll. False when there is no room. */
     static boolean employ(ServerPlayer player, int kind, int look) {
         for (int i = 0; i < CREW; i++) {
@@ -366,7 +387,7 @@ public final class TvaStaff {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             for (int i = 0; i < CREW; i++) {
                 int packed = TvaData.entityInt(player, KEY_CREW + i, 0);
-                if (packed == 0) {
+                if (packed == 0 || VariantHunts.isOut(player, i)) {
                     continue;
                 }
                 String id = player.getUUID() + "/" + i + "/" + packed;

@@ -19,8 +19,9 @@ import com.tvatech.entity.TvaPortalEntity;
 /**
  * The portal that greets a traveller on the far side.
  *
- * <p>It is only a sight: it opens in view of whoever just landed, stands for a
- * moment and closes itself. Walking into it does nothing.</p>
+ * <p>It is only a sight: it opens behind whoever just landed, as if they had
+ * stepped out of it, stands for a moment and closes itself. With a wall at
+ * their back it opens in view instead. Walking into it does nothing.</p>
  */
 public final class ArrivalPortal {
 
@@ -76,8 +77,15 @@ public final class ArrivalPortal {
         double gaze = Math.toRadians(yaw);
         double dx = -Math.sin(gaze);
         double dz = Math.cos(gaze);
-        Vec3 pos = feet.add(-dx, 0.0, -dz);
-        if (!DoorPlacement.fits(level, pos, dx, dz, TimedoorPortal.WIDTH, TimedoorPortal.HEIGHT)) {
+        // On a slope the ground behind them may be a step or two higher.
+        Vec3 pos = null;
+        for (int rise = 0; rise <= 2 && pos == null; rise++) {
+            Vec3 spot = feet.add(-dx, rise, -dz);
+            if (DoorPlacement.fits(level, spot, dx, dz, TimedoorPortal.WIDTH, TimedoorPortal.HEIGHT)) {
+                pos = spot;
+            }
+        }
+        if (pos == null) {
             return false;
         }
         TvaPortalEntity portal = open(level, pos, (float) Math.toDegrees(Math.atan2(dx, dz)), look, false,
@@ -108,6 +116,11 @@ public final class ArrivalPortal {
             boolean patient = landing.age < settle + GIVE_UP;
             if (patient && player.connection != null && !player.onGround() && !player.getAbilities().flying) {
                 // Still falling: the portal belongs where they come down.
+                continue;
+            }
+            if (openBehind(landing.level, player.position(), player.getYRot(), TvaPortalStyle.of(player),
+                    landing.newWorld)) {
+                it.remove();
                 continue;
             }
             DoorPlacement.Spot spot = DoorPlacement.find(player, landing.level,

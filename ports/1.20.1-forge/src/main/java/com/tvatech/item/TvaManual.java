@@ -105,6 +105,9 @@ public final class TvaManual {
         "APPENDIX VIII - DRESS CODE\n\nMinutemen wear armor.\nAnalysts wear a jacket and\ntrousers. Variants wear\nthe jacket that says so.\n\nBe polite to Miss Minutes.\nShe keeps notes, and she\nhas all the time in the\nworld. Sorry helps.",
         "APPENDIX IX - HUNTING\n\nAsk Mobius for a case. He\nstands in the big hall at\nthe TVA.\n\nHold a Variant Scanner to\nfind the variant. Hit it\nuntil it sits down, then\nuse a Time Collar on it.",
         "APPENDIX X - COURT\n\nBring a caught variant to\nthe courtroom: the first\ndoor in the west wing.\n\nYou give the verdict:\nPRUNE pays more merits,\nRESET gives more XP, and\nHIRE gets you a new\ncolleague. Four at most.",
+        "APPENDIX XI - NEXUS\n\nToo many jumps in a short\ntime grow a branch. Stand\nat its root to mend it.\n\nToo slow? Then Minutemen\ncome. Outrun them for a\nminute, or explain it to\nthe judge.",
+        "APPENDIX XII - CAREER\n\nYour first closed case\nearns a badge. Use it for\ndaily missions.\n\nHunter: take a hired\nvariant on hunts.\nAnalyst: your own office.",
+        "APPENDIX XIII - THE END\n\nAlioth guards something.\nSneak and look it in the\neyes until it lets you\npass.\n\nWhat waits behind it will\nmake you an offer. You\nonly answer once.",
         "APPENDIX V - NOTICES\n\nThe Authority does not\nrecognise the End of\nTime as a place.\n\nIt is a term for the hour\nbefore the first hour.\n\nThe house is there. The\nword is over the door.\n\nFOR ALL TIME ALWAYS.",
     };
 }

@@ -62,6 +62,9 @@ public final class Pruning {
             TvaFeedback.actionBar(pruner, TvaMessages.pruned(name));
             TimeTravel.log(pruner, "Pruned variant " + name);
             TimeTravel.bumpVariant(pruner);
+            if (living != pruner) {
+                Career.did(pruner, Career.PRUNES);
+            }
         }
         return true;
     }

@@ -75,6 +75,8 @@ public final class TimeGlitch {
      * @param hours       how far the world clock was dialled, if at all
      */
     public static void noteUse(ServerPlayer player, BlockPos origin, BlockPos destination, int hours) {
+        NexusEvents.note(player, hours);
+        Career.did(player, Career.JUMPS);
         if (!TvaConfig.timeGlitchEnabled) {
             return;
         }

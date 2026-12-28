@@ -1,0 +1,23 @@
+{
+  "parent": "tvatech:root",
+  "display": {
+    "icon": {
+      "item": "tvatech:time_collar"
+    },
+    "title": {
+      "translate": "tvatech.advancement.arrested.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.arrested.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "closed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

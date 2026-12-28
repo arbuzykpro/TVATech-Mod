@@ -41,6 +41,8 @@ public class TvaPerson extends PathfinderMob {
     public static final int TRICKSTER = 6;
     /** A copy of a player, wearing that player's own face. */
     public static final int DOUBLE = 7;
+    /** The one at the end of time. */
+    public static final int REMAINS = 8;
 
     private static final int SITTING = 1;
     private static final int DAZED = 2;
@@ -156,7 +158,7 @@ public class TvaPerson extends PathfinderMob {
         set(CUFFED, on);
     }
 
-    /** One of a trickster's copies: gone at the first touch. */
+    /** A copy somebody made of themselves: gone at the first touch. */
     public boolean isIllusion() {
         return has(ILLUSION);
     }

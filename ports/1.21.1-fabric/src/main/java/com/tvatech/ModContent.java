@@ -250,6 +250,18 @@ public final class ModContent {
             new TvaGadgetItem(new Item.Properties()
                     , TvaTooltips.BATTERY));
 
+    /** Says who you are at the Authority, and what is on today. */
+    public static final Reg<Item> TVA_BADGE = item("tva_badge",
+            new TvaGadgetItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.UNCOMMON), TvaTooltips.BADGE));
+
+    /** The one battery that never runs dry. There is only one way to get it. */
+    public static final Reg<Item> ENDLESS_BATTERY = item("endless_battery",
+            new TvaGadgetItem(new Item.Properties()
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC), TvaTooltips.ENDLESS));
+
     /** Raw chronovium ore chunks, smelted into ingots. */
     public static final Reg<Item> RAW_CHRONOVIUM = item("raw_chronovium",
             new Item(new Item.Properties()
@@ -339,6 +351,8 @@ public final class ModContent {
                         output.accept(TIME_COLLAR.get());
                         output.accept(TIME_COLLAR_REMOTE.get());
                         output.accept(CHRONO_BATTERY.get());
+                        output.accept(ENDLESS_BATTERY.get());
+                        output.accept(TVA_BADGE.get());
                         output.accept(RAW_CHRONOVIUM.get());
                         output.accept(CHRONOVIUM_INGOT.get());
                         output.accept(ARC_REACTOR_ITEM.get());
@@ -389,6 +403,11 @@ public final class ModContent {
             new Reg<>(Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.tvatech.TVATech.MODID, "loom"),
                     com.tvatech.entity.LoomEntity.buildType().build("loom")));
+
+    public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.BranchEntity>> BRANCH =
+            new Reg<>(Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.tvatech.TVATech.MODID, "branch"),
+                    com.tvatech.entity.BranchEntity.buildType().build("branch")));
 
     public static final Reg<net.minecraft.world.entity.EntityType<com.tvatech.entity.AliothEntity>> ALIOTH =
             new Reg<>(Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,

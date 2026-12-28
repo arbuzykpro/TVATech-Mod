@@ -54,6 +54,15 @@ public final class MinutesPersona {
         note("(?:where|find|work for|job from).*mobius(?!'?s? ?(?:mobile|jacket|trousers|shoes|suit))|variant hunt|hunt(?:ing)? variants?|catch (?:a )?variants?|\\bcases\\b|merits?\\b", "Ask Mobius for a case in "
             + "the big hall of the TVA. Follow your Variant Scanner, hit the variant until it sits down, put a Time Collar "
             + "on it, and bring it to the courtroom. Cases pay merits, and Mobius sells gear for them."),
+        note("citadel|he who remains|end of time|(?:charm|enchant|tame|get past|beat) alioth", "Alioth guards the Citadel at the End of "
+            + "Time. In the Void, sneak and look Alioth in the eyes until a door opens. He Who Remains waits inside: take "
+            + "his place, or fight him for an Endless Battery."),
+        note("nexus|red (?:branch|line)|branch in the sky|(?:why|how).*(?:arrested|minutemen)", "Too many time jumps in a short time "
+            + "cause a nexus event. Go to the red branch and stand at its root for six seconds. If it reaches the red line, "
+            + "Minutemen come: outrun them for a minute, or face the judge."),
+        note("badge|daily mission|missions?\\b|(?:my|own|get an) office|partner", "Close your first case to get a TVA Badge. "
+            + "Right-click it for three missions a day. Hunters may take a hired variant on hunts, and Analysts get "
+            + "their own office at the TVA."),
         note("alioth", "Alioth is the smoke monster of the Void. It eats whatever gets pruned, and it gets faster. Run for the "
             + "exit; if it catches you, you wake up at home without your levels."),
         note("\\bvoid\\b|(?:get|got|getting|am|was|were|been) pruned", "Whoever is pruned lands in the Void, full of wrecks with "

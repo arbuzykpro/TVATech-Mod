@@ -1,0 +1,23 @@
+{
+  "parent": "tvatech:citadel",
+  "display": {
+    "icon": {
+      "id": "tvatech:endless_battery"
+    },
+    "title": {
+      "translate": "tvatech.advancement.free.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.free.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "closed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

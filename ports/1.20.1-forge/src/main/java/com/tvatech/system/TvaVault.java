@@ -78,6 +78,9 @@ public final class TvaVault {
 
     /** The nearest spot to this one that is inside the walls. */
     static BlockPos inside(BlockPos pos) {
+        if (TvaOffices.holds(pos)) {
+            return pos;
+        }
         return new BlockPos(
                 Math.max(1 - R, Math.min(R - 1, pos.getX())),
                 Math.max(RESET_ROOM_Y + 1, Math.min(TvaBuilding.ROOF - 1, pos.getY())),

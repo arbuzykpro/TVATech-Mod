@@ -34,6 +34,9 @@ public final class TvaClientInit implements ClientModInitializer {
                 com.tvatech.ModContent.PERSON.get(),
                 com.tvatech.client.PersonRenderer::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+                com.tvatech.ModContent.BRANCH.get(),
+                com.tvatech.client.BranchRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
                 com.tvatech.ModContent.ALIOTH.get(),
                 com.tvatech.client.AliothRenderer::new);
         TvaNetwork.initClient();

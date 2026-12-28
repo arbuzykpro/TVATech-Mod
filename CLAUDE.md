@@ -121,4 +121,11 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 
 ## Status
 
-5.2.0 is the latest version. All seven files were uploaded to CurseForge on 2026-12-28.
+6.0.0 is written in all seven targets but not uploaded to CurseForge yet. 5.2.0 is the last uploaded version. All seven files were uploaded to CurseForge on 2026-12-28.
+
+### 6.0.0
+
+- `system/NexusEvents` runs a branch, the arrest and the trial from numbers saved on the player (`tva_nexus*`). `note` is called for every time jump; the branch itself (`BranchEntity`) is a prop, never saved.
+- `system/Career` is the badge: missions (per real day), partner, office. `TvaOffices` builds offices in the void north of the TVA and never touches them again; old worlds have rock there, so an office is carved out first.
+- `system/Citadel` is the offer and the fight, `CitadelLand` the castle (middle of the Void dimension, Y 140). One ending per player (`tva_ending`). Nobody dies in that fight: every hit goes through `Citadel.hit`.
+- All of these screens are pages of `CaseFileScreen` (0 desk, 1 court, 2 own trial, 3 badge, 4 the offer) and their buttons are `/tvacase` commands.

@@ -27,6 +27,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -103,6 +105,9 @@ public final class VariantHunts {
         int looks;
         /** How often a captive has waited for its hunter to land. */
         int waited;
+        /** The hired variant that came along. */
+        TvaPerson partner;
+        int jab;
         /** Ticks since the judge sat down, or -1 outside a trial. */
         int trial = -1;
     }
@@ -128,6 +133,27 @@ public final class VariantHunts {
             rank++;
         }
         return rank;
+    }
+
+    static int closed(ServerPlayer player) {
+        return get(player, KEY_CLOSED);
+    }
+
+    static int rankOf(ServerPlayer player) {
+        return rank(closed(player));
+    }
+
+    static void pay(ServerPlayer player, int merits) {
+        put(player, KEY_MERITS, get(player, KEY_MERITS) + merits);
+    }
+
+    /** Takes merits away, if there are enough of them. */
+    static boolean charge(ServerPlayer player, int merits) {
+        if (get(player, KEY_MERITS) < merits) {
+            return false;
+        }
+        put(player, KEY_MERITS, get(player, KEY_MERITS) - merits);
+        return true;
     }
 
     /** Cases still to close for the next rank, or 0 at the top. */
@@ -165,17 +191,33 @@ public final class VariantHunts {
             put(to, key, get(from, key));
         }
         TvaStaff.copy(from, to);
+        Career.copy(from, to);
+        NexusEvents.copy(from, to);
+        Citadel.copy(from, to);
     }
 
     /** The hunter left: the props go, the case stays with them. */
     public static void clear(UUID who) {
         CLICKED.remove(who);
+        drop(who);
+    }
+
+    /** Takes the props of a case away; the case itself stays. */
+    private static void drop(UUID who) {
         Hunt hunt = HUNTS.remove(who);
         if (hunt != null) {
             if (hunt.variant != null) {
                 hunt.variant.discard();
             }
             dropCopies(hunt);
+            dropPartner(hunt);
+        }
+    }
+
+    private static void dropPartner(Hunt hunt) {
+        if (hunt.partner != null) {
+            hunt.partner.discard();
+            hunt.partner = null;
         }
     }
 
@@ -193,6 +235,12 @@ public final class VariantHunts {
         if (!(target instanceof TvaPerson person)) {
             return InteractionResult.PASS;
         }
+        if (person.role() == TvaPerson.REMAINS) {
+            if (player instanceof ServerPlayer guest && hand == InteractionHand.MAIN_HAND) {
+                Citadel.click(guest);
+            }
+            return InteractionResult.SUCCESS;
+        }
         ItemStack stack = player.getItemInHand(hand);
         boolean wild = !person.isStaff() && !person.isCuffed();
         if (wild && stack.is(ModContent.TIME_STICK.get()) && TimeStick.mode(stack) == TimeStick.MODE_STUN) {
@@ -209,8 +257,9 @@ public final class VariantHunts {
         if (person.isStaff()) {
             if (person.role() == TvaPerson.MOBIUS) {
                 openDesk(agent);
-            } else if (person.role() != TvaPerson.JUDGE || !askAgain(agent)) {
+            } else if (person.role() != TvaPerson.JUDGE || !askAgain(agent) && !NexusEvents.askAgain(agent)) {
                 TvaStaff.talk(agent, person);
+                Career.did(agent, Career.TALKS);
             }
         } else if (!agent.getUUID().equals(person.hunter)) {
             TvaFeedback.actionBar(agent, TvaMessages.tell("case.not_yours"));
@@ -240,6 +289,7 @@ public final class VariantHunts {
         }
         put(player, KEY_STATE, CAUGHT);
         dropCopies(hunt);
+        dropPartner(hunt);
         person.setDazed(false);
         person.setCuffed(true);
         person.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
@@ -261,11 +311,15 @@ public final class VariantHunts {
     }
 
     static void openDesk(ServerPlayer player) {
+        if (closed(player) > 0) {
+            lend(player, ModContent.TVA_BADGE.get());
+        }
         int[] offers = offers(player);
         send(player, 0, offers);
     }
 
-    private static void send(ServerPlayer player, int page, int... more) {
+    /** One page of the case file screen: 0 the desk, 1 the verdict, 2 your own trial, 3 the badge, 4 the Citadel. */
+    static void send(ServerPlayer player, int page, int... more) {
         StringBuilder out = new StringBuilder();
         out.append(page).append(',').append(get(player, KEY_MERITS)).append(',').append(get(player, KEY_CLOSED))
                 .append(',').append(get(player, KEY_KIND)).append(',').append(get(player, KEY_STATE))
@@ -278,11 +332,22 @@ public final class VariantHunts {
 
     /** Everything the case file screen can ask for. It arrives as /tvacase, so nothing here is taken on trust. */
     public static void act(ServerPlayer player, String what, int number) {
+        if ("citadel".equals(what)) {
+            Citadel.choose(player, number);
+            return;
+        }
         if (!TvaConfig.tvaStaff) {
             return;
         }
         if ("verdict".equals(what)) {
             verdict(player, number);
+            return;
+        }
+        if ("plead".equals(what)) {
+            NexusEvents.plead(player, number);
+            return;
+        }
+        if (closed(player) > 0 && Career.act(player, what, number)) {
             return;
         }
         if (!atDesk(player)) {
@@ -473,7 +538,7 @@ public final class VariantHunts {
     private static void end(ServerPlayer player) {
         put(player, KEY_KIND, 0);
         put(player, KEY_STATE, 0);
-        clear(player.getUUID());
+        drop(player.getUUID());
     }
 
     // ------------------------------------------------------------------
@@ -488,9 +553,7 @@ public final class VariantHunts {
                 put(player, KEY_HOME_Z, player.getBlockZ());
             }
             if (get(player, KEY_KIND) == 0 || !TvaConfig.tvaStaff) {
-                if (HUNTS.containsKey(player.getUUID())) {
-                    clear(player.getUUID());
-                }
+                drop(player.getUUID());
                 continue;
             }
             if (!player.isAlive() || player.isSpectator() || player.isChangingDimension()) {
@@ -558,9 +621,13 @@ public final class VariantHunts {
             scan(player, hunt, outside, wasX, wasZ);
         }
         if (!outside) {
+            dropPartner(hunt);
             return;
         }
         TvaPerson variant = hunt.variant;
+        if (variant == null || hunt.dazed > 0) {
+            partner(level, player, hunt);
+        }
         if (variant == null) {
             double dx = player.getX() - wasX;
             double dz = player.getZ() - wasZ;
@@ -583,6 +650,7 @@ public final class VariantHunts {
         }
         hunt.swing--;
         hunt.trick--;
+        partner(level, player, hunt);
         hunt.copies.removeIf(Entity::isRemoved);
         double distance = Math.sqrt(variant.distanceToSqr(player));
         switch (get(player, KEY_KIND)) {
@@ -605,6 +673,77 @@ public final class VariantHunts {
             }
             default -> fight(player, hunt, variant, distance, 6.0F, 28);
         }
+    }
+
+    // ------------------------------------------------------------------
+    // The partner
+    // ------------------------------------------------------------------
+
+    /** Is the hired variant in this slot out on a case? */
+    static boolean isOut(ServerPlayer player, int slot) {
+        Hunt hunt = HUNTS.get(player.getUUID());
+        return hunt != null && hunt.partner != null && Career.partner(player) == slot;
+    }
+
+    /** One of the hired variants comes along and helps in its own way. */
+    private static void partner(ServerLevel level, ServerPlayer player, Hunt hunt) {
+        int slot = Career.partner(player);
+        TvaPerson partner = hunt.partner;
+        if (slot < 0) {
+            dropPartner(hunt);
+            return;
+        }
+        if (partner == null || partner.isRemoved() || partner.level() != level
+                || partner.distanceToSqr(player) > 26.0 * 26.0) {
+            if (hunt.age % 10 != 0 || falling(player) || TemporalTravelFX.isTravelling(player)) {
+                return;
+            }
+            dropPartner(hunt);
+            BlockPos at = TimeTravel.nearestSafe(level, player.blockPosition().relative(player.getDirection().getClockWise()));
+            hunt.partner = TvaStaff.partner(player, slot, level, Vec3.atBottomCenterOf(at));
+            arm(player, hunt.partner, hunt.partner.role());
+            level.sendParticles(ParticleTypes.PORTAL, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5,
+                    24, 0.3, 0.6, 0.3, 0.05);
+            return;
+        }
+        hunt.jab--;
+        TvaPerson variant = hunt.variant;
+        if (variant == null || variant.isRemoved() || variant.isDazed() || partner.distanceToSqr(variant) > 22.0 * 22.0) {
+            if (partner.distanceToSqr(player) > 12.0) {
+                follow(partner, player, 1.25);
+            } else {
+                partner.getNavigation().stop();
+            }
+            return;
+        }
+        follow(partner, variant, 1.2);
+        if (partner.distanceToSqr(variant) > 6.0) {
+            if (hunt.jab < -80) {
+                // No way to walk there: skip the walk.
+                hunt.jab = 10;
+                BlockPos at = TimeTravel.nearestSafe(level, variant.blockPosition().relative(variant.getDirection()));
+                partner.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                level.sendParticles(ParticleTypes.PORTAL, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5,
+                        24, 0.3, 0.6, 0.3, 0.05);
+            }
+            return;
+        }
+        if (hunt.jab > 0) {
+            return;
+        }
+        hunt.jab = 30;
+        partner.swing(InteractionHand.MAIN_HAND);
+        level.playSound(null, variant.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.7F, 1.0F);
+        level.sendParticles(ParticleTypes.CRIT, variant.getX(), variant.getY() + 1.2, variant.getZ(), 8, 0.3, 0.3, 0.3, 0.1);
+        switch (partner.role()) {
+            // Runners trip it up, tricksters keep it busy, the others just hit.
+            case TvaPerson.RUNNER -> variant.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
+            case TvaPerson.TRICKSTER -> hunt.swing = Math.max(hunt.swing, 45);
+            default -> {
+            }
+        }
+        variant.setHealth(variant.getHealth() - (partner.role() == TvaPerson.BRUISER ? 3.0F
+                : partner.role() == TvaPerson.DOUBLE ? 2.5F : 1.0F));
     }
 
     static boolean holding(ServerPlayer player, Item item) {
@@ -699,7 +838,7 @@ public final class VariantHunts {
     }
 
     /** Your double owns a TemPad too. */
-    private static void behind(ServerLevel level, ServerPlayer player, TvaPerson variant) {
+    static void behind(ServerLevel level, ServerPlayer player, TvaPerson variant) {
         double yaw = Math.toRadians(player.getYRot());
         BlockPos at = TimeTravel.nearestSafe(level, BlockPos.containing(player.getX() + Math.sin(yaw) * 2.5,
                 player.getY(), player.getZ() - Math.cos(yaw) * 2.5));
@@ -724,7 +863,10 @@ public final class VariantHunts {
 
     /** Only players can hurt a variant, and a touch is enough for a copy. */
     public static boolean mayHurt(TvaPerson person, DamageSource source) {
-        if (!(source.getEntity() instanceof ServerPlayer)) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            return false;
+        }
+        if (person.role() == TvaPerson.REMAINS && !Citadel.mayHurt(player)) {
             return false;
         }
         if (person.isIllusion()) {
@@ -736,6 +878,10 @@ public final class VariantHunts {
 
     /** Down, not dead. There is a short while to put a collar on. */
     public static void wornDown(TvaPerson person) {
+        if (person.role() == TvaPerson.REMAINS) {
+            Citadel.beaten(person);
+            return;
+        }
         Hunt hunt = person.hunter == null ? null : HUNTS.get(person.hunter);
         if (hunt == null || hunt.variant != person || person.isDazed()) {
             return;
@@ -902,6 +1048,11 @@ public final class VariantHunts {
         int merits = pay(kind) + (choice == PRUNE ? 1 : choice == HIRE ? -1 : 0);
         put(player, KEY_MERITS, get(player, KEY_MERITS) + merits);
         put(player, KEY_CLOSED, get(player, KEY_CLOSED) + 1);
+        Career.did(player, Career.CASES);
+        lend(player, ModContent.TVA_BADGE.get());
+        if (before == 0 && get(player, KEY_CLOSED) == 1) {
+            TvaFeedback.chat(player, TvaMessages.tell("badge.given").withStyle(ChatFormatting.GOLD));
+        }
         player.giveExperiencePoints(pay(kind) * (choice == RESET ? 60 : 25));
         give(player, new ItemStack(ModContent.TIME_COLLAR.get()));
         TvaFeedback.chat(player, TvaMessages.tell("case.closed", String.valueOf(merits)).withStyle(ChatFormatting.GOLD));
@@ -909,6 +1060,10 @@ public final class VariantHunts {
         if (after > before) {
             TvaFeedback.chat(player, TvaMessages.tell("case.promoted", TvaMessages.plain("rank." + after))
                     .withStyle(ChatFormatting.GOLD));
+            if (after == Career.PARTNER_RANK || after == Career.OFFICE_RANK) {
+                TvaFeedback.chat(player, TvaMessages.tell(after == Career.OFFICE_RANK ? "badge.office" : "badge.partner")
+                        .withStyle(ChatFormatting.GOLD));
+            }
             level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 0.8F);
         }
         TimeTravel.log(player, "Closed the case of variant " + code(seed));

@@ -26,6 +26,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -56,9 +57,6 @@ public final class TheVoid {
     private static final String KEY_EXIT_Z = "tva_void_z";
     /** Where they were pruned. */
     private static final String KEY_FROM = "tva_void_from";
-    private static final String KEY_FROM_X = "tva_void_from_x";
-    private static final String KEY_FROM_Y = "tva_void_from_y";
-    private static final String KEY_FROM_Z = "tva_void_from_z";
 
     private static final int EXIT_DISTANCE = 150;
     /** Alioth's starting distance, and how long it leaves a newcomer alone. */
@@ -69,6 +67,9 @@ public final class TheVoid {
     private static final double FAST = 0.255;
     private static final int ANGRY_AFTER = 110 * 20;
     private static final double BITE = 4.0;
+    /** How long, and from how close, somebody has to stare Alioth down. */
+    private static final int CHARM = 110;
+    private static final double CHARM_RANGE = 46.0;
 
     private static final Random RANDOM = new Random();
 
@@ -81,6 +82,12 @@ public final class TheVoid {
         boolean exitBuilt;
         TvaPortalEntity door;
         AliothEntity alioth;
+        /** How far this player has charmed Alioth, in ticks. */
+        int charm;
+        boolean tame;
+        /** The way to the Citadel, once Alioth lets them pass. */
+        BlockPos gate;
+        TvaPortalEntity gateDoor;
     }
 
     private static final Map<UUID, Stay> STAYS = new HashMap<>();
@@ -112,11 +119,7 @@ public final class TheVoid {
         }
         TemporalTravelFX.cancel(player);
         player.stopRiding();
-        BlockPos was = player.blockPosition();
-        TvaData.setEntityInt(player, KEY_FROM, from.dimension().identifier().toString().hashCode());
-        TvaData.setEntityInt(player, KEY_FROM_X, was.getX());
-        TvaData.setEntityInt(player, KEY_FROM_Y, was.getY());
-        TvaData.setEntityInt(player, KEY_FROM_Z, was.getZ());
+        markPlace(player, KEY_FROM);
 
         // People who are in there at the same time share a way out.
         BlockPos exit = null;
@@ -203,32 +206,35 @@ public final class TheVoid {
     }
 
     private static void leave(ServerPlayer player) {
-        for (String key : new String[]{KEY_IN, KEY_EXIT_X, KEY_EXIT_Z, KEY_FROM, KEY_FROM_X, KEY_FROM_Y, KEY_FROM_Z}) {
+        for (String key : new String[]{KEY_IN, KEY_EXIT_X, KEY_EXIT_Z}) {
             TvaData.removeEntity(player, key);
         }
+        forgetPlace(player, KEY_FROM);
         clear(player.getUUID());
     }
 
-    /** Takes the props of somebody's stay away; what is saved with the player stays. */
-    public static void clear(UUID who) {
-        Stay stay = STAYS.remove(who);
-        if (stay != null) {
-            if (stay.door != null) {
-                stay.door.discard();
-            }
-            if (stay.alioth != null) {
-                stay.alioth.discard();
-            }
+    /** Remembers where a player is under this name, to bring them back later. */
+    static void markPlace(ServerPlayer player, String key) {
+        BlockPos at = player.blockPosition();
+        TvaData.setEntityInt(player, key, player.level().dimension().identifier().toString().hashCode());
+        TvaData.setEntityInt(player, key + "_x", at.getX());
+        TvaData.setEntityInt(player, key + "_y", at.getY());
+        TvaData.setEntityInt(player, key + "_z", at.getZ());
+    }
+
+    private static void forgetPlace(ServerPlayer player, String key) {
+        for (String part : new String[]{"", "_x", "_y", "_z"}) {
+            TvaData.removeEntity(player, key + part);
         }
     }
 
-    /** Through the door, back to where they were pruned. */
-    private static void escape(ServerPlayer player) {
+    /** Back to the remembered place, or home when there is none. */
+    static void returnTo(ServerPlayer player, String key) {
+        int from = TvaData.entityInt(player, key, 0);
+        BlockPos was = new BlockPos(TvaData.entityInt(player, key + "_x", 0),
+                TvaData.entityInt(player, key + "_y", 0), TvaData.entityInt(player, key + "_z", 0));
+        forgetPlace(player, key);
         ServerLevel level = (ServerLevel) player.level();
-        int from = TvaData.entityInt(player, KEY_FROM, 0);
-        BlockPos was = new BlockPos(TvaData.entityInt(player, KEY_FROM_X, 0),
-                TvaData.entityInt(player, KEY_FROM_Y, 0), TvaData.entityInt(player, KEY_FROM_Z, 0));
-        leave(player);
         ServerLevel home = null;
         for (ServerLevel candidate : level.getServer().getAllLevels()) {
             if (candidate.dimension().identifier().toString().hashCode() == from) {
@@ -242,6 +248,29 @@ public final class TheVoid {
             TimeTravel.travel(player, home, TimeTravel.nearestSafe(home, was));
         }
         player.resetFallDistance();
+    }
+
+    /** Takes the props of somebody's stay away; what is saved with the player stays. */
+    public static void clear(UUID who) {
+        Stay stay = STAYS.remove(who);
+        if (stay != null) {
+            if (stay.door != null) {
+                stay.door.discard();
+            }
+            if (stay.alioth != null) {
+                stay.alioth.discard();
+            }
+            if (stay.gateDoor != null) {
+                stay.gateDoor.discard();
+            }
+        }
+    }
+
+    /** Through the door, back to where they were pruned. */
+    static void escape(ServerPlayer player) {
+        returnTo(player, KEY_FROM);
+        leave(player);
+        Career.did(player, Career.ESCAPE);
         TvaFeedback.chat(player, TvaMessages.tell("void.escaped").withStyle(ChatFormatting.GOLD));
         TimeTravel.log(player, "Walked out of the Void");
     }
@@ -281,6 +310,11 @@ public final class TheVoid {
     }
 
     private static void stay(ServerLevel level, ServerPlayer player) {
+        if (Citadel.at(player)) {
+            clear(player.getUUID());
+            Citadel.visit(level, player);
+            return;
+        }
         VoidLand.shapeAround(level, player.blockPosition(), 7, 2);
         if (player.isSpectator()) {
             return;
@@ -305,12 +339,21 @@ public final class TheVoid {
             escape(player);
             return;
         }
+        if (gate(level, player, stay)) {
+            Citadel.enter(player);
+            return;
+        }
         if (hunt(level, player, stay, exit)) {
             eat(player);
             return;
         }
         if (stay.age % 5 == 0) {
-            TvaFeedback.actionBar(player, compass(player, dx, dz, (int) distance, stay.alioth));
+            TvaFeedback.actionBar(player, stay.tame && stay.gate != null
+                    ? TvaMessages.plain("citadel.gate", arrow(player.getYRot(), stay.gate.getX() + 0.5 - player.getX(),
+                            stay.gate.getZ() + 0.5 - player.getZ())).withStyle(ChatFormatting.LIGHT_PURPLE)
+                    : stay.charm > 0 ? TvaMessages.plain("void.charming", String.valueOf(stay.charm * 100 / CHARM))
+                            .withStyle(ChatFormatting.GREEN)
+                    : compass(player, dx, dz, (int) distance, stay.alioth));
         }
     }
 
@@ -337,8 +380,60 @@ public final class TheVoid {
         }
     }
 
+    /** The door Alioth guards. True when the player steps through it. */
+    private static boolean gate(ServerLevel level, ServerPlayer player, Stay stay) {
+        if (!stay.tame && stay.age > 40 && Citadel.ending(player) == Citadel.THRONE) {
+            // It knows who the boss is.
+            open(level, player, stay);
+        }
+        if (!stay.tame || stay.gate == null) {
+            return false;
+        }
+        BlockPos gate = stay.gate;
+        if (stay.gateDoor == null || stay.gateDoor.isRemoved()) {
+            TvaPortalStyle.Look look = TvaPortalStyle.FACTORY;
+            stay.gateDoor = new TvaPortalEntity(ModContent.TVA_PORTAL.get(), level);
+            stay.gateDoor.setPos(gate.getX() + 0.5, gate.getY(), gate.getZ() + 0.5);
+            stay.gateDoor.setYRot((float) Math.toDegrees(Math.atan2(player.getX() - gate.getX() - 0.5,
+                    player.getZ() - gate.getZ() - 0.5)));
+            stay.gateDoor.setOldPosAndRot();
+            stay.gateDoor.configure(0xB45CFF, look.openAnim(), look.closeAnim(), look.openTicks(), look.closeTicks(),
+                    2.6F, 4.2F);
+            level.addFreshEntity(stay.gateDoor);
+        } else if (stay.gateDoor.tickCount > stay.gateDoor.openTicks()) {
+            stay.gateDoor.setPhase(TvaPortalEntity.PHASE_OPEN);
+        }
+        double dx = player.getX() - gate.getX() - 0.5;
+        double dz = player.getZ() - gate.getZ() - 0.5;
+        return dx * dx + dz * dz < 1.5 * 1.5 && Math.abs(player.getY() - gate.getY()) < 3.0;
+    }
+
+    /** Alioth steps aside, and the way to the Citadel opens. */
+    private static void open(ServerLevel level, ServerPlayer player, Stay stay) {
+        stay.tame = true;
+        double yaw = Math.toRadians(player.getYRot());
+        stay.gate = ground((int) Math.floor(player.getX() - Math.sin(yaw) * 7.0),
+                (int) Math.floor(player.getZ() + Math.cos(yaw) * 7.0));
+        VoidLand.shapeAround(level, stay.gate, 1, 9);
+        VoidLand.clear(level, stay.gate, 4);
+        TvaFeedback.chat(player, TvaMessages.tell("citadel.open").withStyle(ChatFormatting.LIGHT_PURPLE));
+        level.playSound(null, stay.gate, SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 1.0F, 1.2F);
+    }
+
+    /** Sneaking, close enough, and looking it in the eye. */
+    private static boolean charms(ServerPlayer player, AliothEntity alioth) {
+        if (!player.isShiftKeyDown() || player.distanceToSqr(alioth) > CHARM_RANGE * CHARM_RANGE) {
+            return false;
+        }
+        Vec3 to = alioth.position().add(0.0, 8.0, 0.0).subtract(player.getEyePosition()).normalize();
+        return player.getLookAngle().dot(to) > 0.94;
+    }
+
     /** Moves this player's Alioth; true when it has them. */
     private static boolean hunt(ServerLevel level, ServerPlayer player, Stay stay, BlockPos exit) {
+        if (Citadel.ending(player) == Citadel.THRONE) {
+            return false;
+        }
         if (player.isCreative()) {
             if (stay.alioth == null || stay.alioth.isRemoved()) {
                 return false;
@@ -357,6 +452,7 @@ public final class TheVoid {
             stay.alioth.setPos(x, VoidLand.surface((int) x, (int) z), z);
             level.addFreshEntity(stay.alioth);
             TvaFeedback.chat(player, TvaMessages.tell("void.alioth").withStyle(ChatFormatting.DARK_PURPLE));
+            TvaFeedback.chat(player, TvaMessages.tell("void.charm_hint").withStyle(ChatFormatting.LIGHT_PURPLE));
             level.playSound(null, player.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.5F);
             return false;
         }
@@ -366,6 +462,36 @@ public final class TheVoid {
         double distance = Math.sqrt(dx * dx + dz * dz);
         double anger = Math.min(1.0, stay.age / (double) ANGRY_AFTER);
         double step = Math.min(distance, SLOW + (FAST - SLOW) * anger);
+        if (stay.tame) {
+            // It only watches now, and backs off when they come close.
+            alioth.setHunger(0);
+            alioth.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+            if (distance > 0.1 && distance < 22.0) {
+                alioth.setPos(alioth.getX() - dx / distance * 0.2, alioth.getY(), alioth.getZ() - dz / distance * 0.2);
+            }
+            return false;
+        }
+        if (charms(player, alioth)) {
+            step *= 0.35;
+            stay.charm++;
+            if (stay.charm % 3 == 0) {
+                Vec3 from = player.getEyePosition().add(player.getLookAngle());
+                Vec3 line = alioth.position().add(0.0, 8.0, 0.0).subtract(from);
+                double t = stay.charm % 30 / 30.0;
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, from.x + line.x * t, from.y + line.y * t,
+                        from.z + line.z * t, 5, 0.3, 0.3, 0.3, 0.0);
+            }
+            if (stay.charm % 20 == 0) {
+                level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS,
+                        1.0F, 0.6F + stay.charm / (float) CHARM);
+            }
+            if (stay.charm >= CHARM) {
+                open(level, player, stay);
+                return false;
+            }
+        } else if (stay.age % 3 == 0) {
+            stay.charm = Math.max(0, stay.charm - 1);
+        }
         if (distance > 0.1) {
             double x = alioth.getX() + dx / distance * step;
             double z = alioth.getZ() + dz / distance * step;
@@ -414,6 +540,10 @@ public final class TheVoid {
 
     /** Gadgets have no signal in here. Tells the player so. */
     public static boolean blocks(ServerPlayer player) {
+        if (NexusEvents.inCustody(player)) {
+            TvaFeedback.actionBar(player, TvaMessages.tell("nexus.no_gadgets"));
+            return true;
+        }
         if (!isIn(player)) {
             return false;
         }

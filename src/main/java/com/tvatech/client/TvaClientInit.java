@@ -19,6 +19,7 @@ public final class TvaClientInit {
             event.registerEntityRenderer(ModContent.NOODLE.get(), NoodleRenderer::new);
             event.registerEntityRenderer(ModContent.LOOM.get(), LoomRenderer::new);
             event.registerEntityRenderer(ModContent.PERSON.get(), PersonRenderer::new);
+            event.registerEntityRenderer(ModContent.BRANCH.get(), BranchRenderer::new);
             event.registerEntityRenderer(ModContent.ALIOTH.get(), AliothRenderer::new);
             event.registerEntityRenderer(ModContent.MINUTES.get(), MinutesRenderer::new);
         });

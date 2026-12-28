@@ -56,6 +56,7 @@ public final class TvaSelfTest {
         checkOutfits(server);
         checkNewNotes();
         checkStaff(server);
+        checkEndOfTime(server);
         checkLongText();
         checkNoodle(server);
         checkSickness(server);
@@ -468,6 +469,8 @@ public final class TvaSelfTest {
         report("a portal greets a traveller on arrival", waited && !ArrivalPortal.isExpected(player));
 
         // Stepping out of a door leaves it standing open behind your back.
+        level.getEntitiesOfClass(com.tvatech.entity.TvaPortalEntity.class, player.getBoundingBox().inflate(3.0))
+                .forEach(net.minecraft.world.entity.Entity::discard);
         player.setYRot(90.0F);
         ArrivalPortal.stepOut(player, level);
         var behind = level.getEntitiesOfClass(com.tvatech.entity.TvaPortalEntity.class,
@@ -1478,6 +1481,35 @@ private static void checkFieldManual() {
         }
         report("four hired variants and no more", room && TvaStaff.crew(hunter) == TvaStaff.CREW
                 && !TvaStaff.employ(hunter, com.tvatech.entity.TvaPerson.RUNNER, 1));
+    }
+
+    private static void checkEndOfTime(MinecraftServer server) {
+        report("Miss Minutes knows the Citadel, nexus events and the badge",
+                contains("what is a nexus event", "root") && contains("who is he who remains", "Citadel")
+                        && contains("how do i get my own office", "Badge"));
+        report("far jumps strain the timeline more, up to a point", NexusEvents.strainOf(0) > 0
+                && NexusEvents.strainOf(20) > NexusEvents.strainOf(0)
+                && NexusEvents.strainOf(100_000) == NexusEvents.strainOf(200_000));
+        ServerLevel edge = server.getLevel(TheVoid.VOID);
+        boolean castle = false;
+        if (edge != null) {
+            CitadelLand.ensureBuilt(edge);
+            castle = TimeTravel.isSafe(edge, CitadelLand.LANDING)
+                    && !edge.getBlockState(CitadelLand.LANDING.below()).isAir();
+        }
+        report("the Citadel has room to land", castle);
+        ServerLevel tva = server.getLevel(TemPadMenu.TVA);
+        int slot = tva == null ? -1 : TvaOffices.build(tva);
+        report("an office is a safe place to arrive", slot >= 0 && TvaOffices.isBuilt(tva, slot)
+                && TimeTravel.isSafe(tva, TvaOffices.entrance(slot)));
+        ServerPlayer rookie = mockPlayer(server);
+        if (rookie == null) {
+            report("a rookie has no partner", false);
+            return;
+        }
+        TvaStaff.employ(rookie, com.tvatech.entity.TvaPerson.RUNNER, 1);
+        Career.choosePartner(rookie, 0);
+        report("a rookie has no partner", Career.partner(rookie) < 0);
     }
 
     private static void checkNewNotes() {

@@ -1,0 +1,23 @@
+{
+  "parent": "tvatech:root",
+  "display": {
+    "icon": {
+      "id": "tvatech:tempad"
+    },
+    "title": {
+      "translate": "tvatech.advancement.nexus.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.nexus.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "closed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

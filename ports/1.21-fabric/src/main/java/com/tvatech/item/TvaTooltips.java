@@ -45,6 +45,16 @@ public final class TvaTooltips {
         lines.accept(TvaGadgetItem.grey("tvatech.tooltip.battery"));
     };
 
+    public static final TvaGadgetItem.TooltipBuilder BADGE = (item, stack, lines) -> {
+        lines.accept(Component.empty());
+        lines.accept(TvaGadgetItem.grey("tvatech.tooltip.badge"));
+    };
+
+    public static final TvaGadgetItem.TooltipBuilder ENDLESS = (item, stack, lines) -> {
+        lines.accept(Component.empty());
+        lines.accept(TvaGadgetItem.grey("tvatech.tooltip.endless"));
+    };
+
     private static void chargeLine(ItemStack stack, Consumer<Component> lines) {
         lines.accept(TvaGadgetItem.aqua("tvatech.tooltip.charge",
                 TimeTravel.charge(stack), TvaConfig.tempadMaxCharge));

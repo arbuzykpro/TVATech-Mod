@@ -73,12 +73,18 @@ public final class TimeTravel {
 
     /** Enough batteries for this, or a Temporal Loom close enough to do without? */
     public static boolean hasPower(ServerPlayer player, int amount) {
-        return batteryCount(player) >= amount || TemporalLoom.powers(player);
+        return batteryCount(player) >= amount || TemporalLoom.powers(player) || hasEndless(player);
+    }
+
+    /** The battery from the end of time never runs dry. */
+    private static boolean hasEndless(ServerPlayer player) {
+        return player.getInventory().contains(new ItemStack(ModContent.ENDLESS_BATTERY.get()));
     }
 
     /** Consumes chrono batteries from inventory. Creative players and people near a running Loom are exempt. */
     public static boolean consumeBatteries(ServerPlayer player, int amount) {
-        if (amount <= 0 || player.getAbilities().instabuild || TemporalLoom.powers(player)) {
+        if (amount <= 0 || player.getAbilities().instabuild || TemporalLoom.powers(player)
+                || hasEndless(player)) {
             return true;
         }
         if (batteryCount(player) < amount) {

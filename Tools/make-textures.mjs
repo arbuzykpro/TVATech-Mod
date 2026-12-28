@@ -1009,6 +1009,41 @@ Object.assign(entity, {
   person_trickster_0: person({ seed: 16, skin: '#efd2b8', hair: '#14100f', style: 'slick', shirt: '#1f5a38', sleeve: '#1a3a28', trousers: '#16241c', shoes: '#12100e', belt: '#d8a838', trim: '#d8a838', crown: '#e8b83c', eyes: '#2e7a4c' }),
 });
 
+// ---------------------------------------------------------------- 6.0.0
+item.tva_badge = [16, 3, t => {
+  const a = new Art();
+  // a leather wallet, folded open
+  a.solid(rrect(4, 3, 24, 27, 3), R.brass, { bevel: 1, base: 0.16, grain: 0.1 });
+  a.fill(rrect(5, 4, 22, 25, 2), (x, y) => tone('#4a2a18', 0.86 + (hash(x, y, 3) - 0.5) * 0.16 + (y < 6 ? 0.12 : 0)));
+  // the shield
+  const shield = poly([[8, 6], [16, 4.5], [24, 6], [24, 15], [16, 25], [8, 15]]);
+  a.solid(shield, R.brass, { bevel: 2, base: 0.62 });
+  a.fill(disc(16, 12.5, 5.4), at(R.brass, 0.22)).fill(disc(16, 12.5, 4.5), at(R.orange, 0.62));
+  // the hourglass in the middle, running
+  a.fill(poly([[13, 9], [19, 9], [16.4, 12.5], [19, 16], [13, 16], [15.6, 12.5]]), '#fff0cc');
+  a.fill(rect(14, 15 - Math.round(t * 2), 4, 1 + Math.round(t * 2)), at(R.orange, 0.25));
+  a.fill(rect(9, 26, 14, 2), at(R.brass, 0.75));
+  const s = Math.floor(t * 26) - 5;
+  for (let y = 5; y < 24; y++) { const x = 6 + s + (y >> 1); if (shield(x, y)) a.px(x, y, '#ffffff', 0.55); if (shield(x + 1, y)) a.px(x + 1, y, '#ffffff', 0.25); }
+  return a.outline('#170c06');
+}];
+item.endless_battery = [16, 2, t => {
+  const a = new Art();
+  const violet = ['#1c0a30', '#3a1660', '#5e2a96', '#8a48cc', '#b478f0', '#dcb4ff', '#fff0ff'];
+  a.fill(rect(10, 8, 12, 17), (x, y) => {
+    const u = (x + 0.5 - 16) / 6, s = Math.sqrt(1 - u * u);
+    return smooth(violet, 0.16 + s * 0.44 + Math.sin((y / 7 - t * 2 + Math.sin(x / 3) * 0.2) * TAU / 2 * 2) * 0.16);
+  });
+  // a small timeline that closes on itself
+  for (let i = 0; i < 40; i++) { const p = i / 40 * TAU, x = 16 + Math.sin(p) * 4.4, y = 16.5 + Math.sin(p * 2) * 3; a.px(Math.floor(x), Math.floor(y), Math.abs(((i / 40 - t + 1) % 1) - 0.5) < 0.14 ? '#ffffff' : '#ffd88a', 0.95); }
+  a.fill(rect(11, 9, 1, 15), '#ffffff', 0.5);
+  a.solid(rrect(8, 4, 16, 5, 1), R.brass, { bevel: 2, base: 0.66 }).solid(rrect(8, 24, 16, 5, 1), R.brass, { bevel: 2, base: 0.66 });
+  a.solid(rect(13, 2, 6, 2), R.brass, { bevel: 1, base: 0.85 });
+  a.solid(rect(8, 9, 2, 15), R.brass, { bevel: 1, base: 0.55 }).solid(rect(22, 9, 2, 15), R.brass, { bevel: 1, base: 0.42 });
+  return a.outline('#12061c');
+}];
+entity.person_remains_0 = person({ seed: 17, skin: '#7a4d33', hair: '#120e0d', style: 'short', shirt: '#3b1d5c', collar: '#d8a838', jacket: '#4a2478', robe: '#35185a', trousers: '#241235', shoes: '#120a1a', trim: '#d8a838', belt: '#d8a838', eyes: '#5a3a24' });
+
 // ---------------------------------------------------------------- PNG writer
 const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc = b => { let c = 0xffffffff; for (const v of b) c = crcT[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };

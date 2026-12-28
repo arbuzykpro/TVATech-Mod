@@ -1,0 +1,23 @@
+{
+  "parent": "tvatech:void",
+  "display": {
+    "icon": {
+      "item": "tvatech:tva_badge"
+    },
+    "title": {
+      "translate": "tvatech.advancement.citadel.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.citadel.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "closed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

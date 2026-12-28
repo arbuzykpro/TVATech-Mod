@@ -232,6 +232,20 @@ public final class ModContent {
             () -> new TvaGadgetItem(new Item.Properties()
                     .setId(ITEMS.key("chrono_battery")), TvaTooltips.BATTERY));
 
+    /** Says who you are at the Authority, and what is on today. */
+    public static final RegistryObject<Item> TVA_BADGE = ITEMS.register("tva_badge",
+            () -> new TvaGadgetItem(new Item.Properties()
+                    .setId(ITEMS.key("tva_badge"))
+                    .stacksTo(1)
+                    .rarity(Rarity.UNCOMMON), TvaTooltips.BADGE));
+
+    /** The one battery that never runs dry. There is only one way to get it. */
+    public static final RegistryObject<Item> ENDLESS_BATTERY = ITEMS.register("endless_battery",
+            () -> new TvaGadgetItem(new Item.Properties()
+                    .setId(ITEMS.key("endless_battery"))
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC), TvaTooltips.ENDLESS));
+
     /** Raw chronovium ore chunks, smelted into ingots. */
     public static final RegistryObject<Item> RAW_CHRONOVIUM = ITEMS.register("raw_chronovium",
             () -> new Item(new Item.Properties()
@@ -352,6 +366,11 @@ public final class ModContent {
                     () -> com.tvatech.entity.LoomEntity.buildType()
                             .build(com.tvatech.entity.TvaPortalEntity.key("loom")));
 
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<com.tvatech.entity.BranchEntity>> BRANCH =
+            ENTITY_TYPES.register("branch",
+                    () -> com.tvatech.entity.BranchEntity.buildType()
+                            .build(com.tvatech.entity.TvaPortalEntity.key("branch")));
+
     public static final RegistryObject<net.minecraft.world.entity.EntityType<com.tvatech.entity.AliothEntity>> ALIOTH =
             ENTITY_TYPES.register("alioth",
                     () -> com.tvatech.entity.AliothEntity.buildType()
@@ -377,6 +396,8 @@ public final class ModContent {
                         output.accept(TIME_COLLAR.get());
                         output.accept(TIME_COLLAR_REMOTE.get());
                         output.accept(CHRONO_BATTERY.get());
+                        output.accept(ENDLESS_BATTERY.get());
+                        output.accept(TVA_BADGE.get());
                         output.accept(RAW_CHRONOVIUM.get());
                         output.accept(CHRONOVIUM_INGOT.get());
                         output.accept(ARC_REACTOR_ITEM.get());

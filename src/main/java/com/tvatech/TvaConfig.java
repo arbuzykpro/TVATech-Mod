@@ -40,6 +40,10 @@ public final class TvaConfig {
             .comment("People work at the TVA, and Mobius hands out variant hunts.")
             .define("tvaStaff", true);
 
+    private static final ForgeConfigSpec.BooleanValue NEXUS_EVENTS = BUILDER_SPEC
+            .comment("Too much time travel grows a branch, and brings the Minutemen.")
+            .define("nexusEvents", true);
+
     private static final ForgeConfigSpec.BooleanValue LOOM_EXPLODES = BUILDER_SPEC
             .comment("An overfed Temporal Loom blows up. When off it only shuts down.")
             .define("loomExplodes", true);
@@ -180,6 +184,7 @@ public final class TvaConfig {
     public static boolean noodleEnabled;
     public static boolean voidEnabled;
     public static boolean tvaStaff;
+    public static boolean nexusEvents;
     public static boolean loomExplodes;
     public static boolean shiftWorldTime;
     public static int travelAnimationTicks;
@@ -220,6 +225,7 @@ public final class TvaConfig {
         noodleEnabled = NOODLE_ENABLED.get();
         voidEnabled = VOID_ENABLED.get();
         tvaStaff = TVA_STAFF.get();
+        nexusEvents = NEXUS_EVENTS.get();
         loomExplodes = LOOM_EXPLODES.get();
         shiftWorldTime = SHIFT_WORLD_TIME.get();
         travelAnimationTicks = TRAVEL_ANIMATION_TICKS.get();

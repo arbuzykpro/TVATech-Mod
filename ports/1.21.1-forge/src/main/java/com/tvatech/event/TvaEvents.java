@@ -169,6 +169,8 @@ public final class TvaEvents {
         com.tvatech.system.TheVoid.tick(server);
         com.tvatech.system.TvaStaff.tick(server);
         com.tvatech.system.VariantHunts.tick(server);
+        com.tvatech.system.Career.tick(server);
+        com.tvatech.system.NexusEvents.tick(server);
         TimeCells.tick(server);
         TimeCollar.tick(server);
         ResetCharges.tick(server);
@@ -215,6 +217,7 @@ public final class TvaEvents {
             MissMinutes.clear(player2.getUUID());
             com.tvatech.system.TheVoid.clear(player2.getUUID());
             com.tvatech.system.VariantHunts.clear(player2.getUUID());
+            com.tvatech.system.NexusEvents.clear(player2.getUUID());
         }
     }
 
@@ -341,6 +344,12 @@ public final class TvaEvents {
             if (player instanceof ServerPlayer) {
                 ServerPlayer serverPlayer = (ServerPlayer)player;
                 MobileAbilities.pushState(serverPlayer);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (stack.is(ModContent.TVA_BADGE.get())) {
+            if (player instanceof ServerPlayer owner) {
+                com.tvatech.system.Career.open(owner);
             }
             return InteractionResult.SUCCESS;
         }
