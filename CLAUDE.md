@@ -121,7 +121,7 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 
 ## Status
 
-6.0.0 is the latest version. All seven files were uploaded to CurseForge on 2026-12-28.
+6.0.1 is written and built but not uploaded to CurseForge yet. 6.0.0 is the last uploaded version (2026-12-28).
 
 ### 6.0.0
 

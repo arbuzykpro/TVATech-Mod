@@ -347,6 +347,12 @@ public class TempadMenuScreen extends Screen {
     private void drawMarkList(GuiGraphics graphics, int mouseX, int mouseY) {
         List<String> labels = data.labels();
         int shown = Math.min(MAX_ROWS, labels.size());
+        // Directions line up in a column of their own, left of the widest time.
+        int times = 0;
+        for (int i = scroll; i < Math.min(labels.size(), scroll + shown); i++) {
+            times = Math.max(times, this.font.width(formatMark(i)));
+        }
+        int facingRight = contentX + contentW - 4 - Math.min(times, contentW - 56) - 6;
 
         for (int i = 0; i < shown; i++) {
             int index = scroll + i;
@@ -367,12 +373,16 @@ public class TempadMenuScreen extends Screen {
             String name = labels.get(index);
             // Long names give way to the coordinates rather than run off the
             // screen, and an arrow marks that there is more of the name.
-            int room = contentW - 60;
-            String shown2 = this.font.plainSubstrByWidth(name, room - 6);
+            int room = facingRight - this.font.width("ANY") - 6 - (contentX + 5);
+            String shown2 = this.font.plainSubstrByWidth(name, room);
             if (!shown2.equals(name)) {
                 shown2 = this.font.plainSubstrByWidth(name, room - 12) + "...";
             }
             graphics.drawString(this.font, shown2, contentX + 5, ry + 2, isSel ? 0xFFFFE6B8 : TEXT, false);
+            int facing = data.facings()[index];
+            String way = facingName(facing);
+            graphics.drawString(this.font, way, facingRight - (this.font.width("ANY") + this.font.width(way)) / 2, ry + 2,
+                    facing < 0 ? TEXT_DIM : isSel ? 0xFFFFE6B8 : AMBER, false);
             // The day/time sits at the right edge, its own width wide, so a
             // long name can never walk into it: the two simply meet, each
             // trimmed to its own half of the row.

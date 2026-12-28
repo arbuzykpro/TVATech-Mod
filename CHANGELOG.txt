@@ -1,5 +1,9 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+6.0.1 (all active versions)
+- The TemPad's list shows the direction (N, NE, E and so on) next to every mark. That is the way you face when you arrive.
+- ANY means the mark has no direction yet. Marks saved before 5.2.0 start like that: select one and press FACE to choose a direction.
+
 6.0.0 (all active versions)
 - The Citadel at the End of Time: Alioth guards something after all. In the Void, sneak and look it in the eyes until it lets you pass, then walk through the door it leaves behind.
 - He Who Remains sits in the Citadel and makes you an offer, once per player. Take his place, and Alioth obeys you and nobody arrests you for nexus events. Or fight him, and win an Endless Battery that powers every gadget and never runs dry, but branches grow twice as fast for you.
