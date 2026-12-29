@@ -121,7 +121,8 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 
 ## Status
 
-6.0.1 is the latest version. All seven files were uploaded to CurseForge on 2026-12-28.
+6.0.2 is the last version uploaded to CurseForge (2026-12-29, all seven files).
+`BranchGeometry` (6.0.2) is identical in all seven versions and is drawn twice: the glow without depth, then the strands with depth. Both halves of a strip must be wound the same way round, because 26.3 shades the back of a face darker.
 
 ### 6.0.0
 

@@ -23,7 +23,7 @@ public class BranchRenderer extends EntityRenderer<BranchEntity> {
 
     @Override
     public boolean shouldRender(BranchEntity entity, Frustum frustum, double x, double y, double z) {
-        return frustum.isVisible(entity.getBoundingBox().inflate(24.0, 80.0, 24.0));
+        return frustum.isVisible(entity.getBoundingBox().inflate(80.0, 200.0, 80.0));
     }
 
     @Override
@@ -36,7 +36,9 @@ public class BranchRenderer extends EntityRenderer<BranchEntity> {
                        PoseStack pose, MultiBufferSource buffers, int packedLight) {
         Vec3 eye = entityRenderDispatcher.camera.getPosition().subtract(entity.getPosition(partialTicks));
         float age = entity.tickCount + partialTicks;
-        BranchGeometry.draw(buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE)), pose.last(), age,
-                entity.growth() / 100.0F, entity.mended() / 100.0F, (float) eye.x, (float) eye.z);
+        BranchGeometry.draw(buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE)), pose.last(), true, age,
+                entity.growth() / 100.0F, entity.mended() / 100.0F, (float) eye.x, (float) eye.y, (float) eye.z);
+        BranchGeometry.draw(buffers.getBuffer(RenderType.entityTranslucent(WHITE)), pose.last(), false, age,
+                entity.growth() / 100.0F, entity.mended() / 100.0F, (float) eye.x, (float) eye.y, (float) eye.z);
     }
 }

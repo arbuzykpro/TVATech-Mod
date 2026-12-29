@@ -1,5 +1,10 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+6.0.2 (all active versions)
+- Nexus events look like the real thing now: the branch is a bundle of glowing strands that wind around each other, new timelines peel away from it and split into fine tips, light runs up it, sparks drift off, and the ground cracks at its root.
+- The branch is much bigger: about 180 blocks tall when it reaches the red line, instead of 74.
+- Clouds behind the branch are no longer drawn over it.
+
 6.0.1 (all active versions)
 - The TemPad's list shows the direction (N, NE, E and so on) next to every mark. That is the way you face when you arrive.
 - ANY means the mark has no direction yet. Marks saved before 5.2.0 start like that: select one and press FACE to choose a direction.

@@ -25,7 +25,7 @@ public class BranchRenderer extends EntityRenderer<BranchEntity, BranchRenderer.
     @Override
     public boolean shouldRender(BranchEntity entity, Frustum frustum,
                                 double x, double y, double z, float partialTicks) {
-        return frustum.isVisible(entity.getBoundingBox().inflate(24.0, 80.0, 24.0));
+        return frustum.isVisible(entity.getBoundingBox().inflate(80.0, 200.0, 80.0));
     }
 
     @Override
@@ -44,9 +44,12 @@ public class BranchRenderer extends EntityRenderer<BranchEntity, BranchRenderer.
     @Override
     public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         float x = (float) (camera.pos.x - state.x);
+        float y = (float) (camera.pos.y - state.y);
         float z = (float) (camera.pos.z - state.z);
         collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE), (p, buffer) ->
-                BranchGeometry.draw(buffer, p, state.age, state.growth, state.mended, x, z));
+                BranchGeometry.draw(buffer, p, true, state.age, state.growth, state.mended, x, y, z));
+        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(WHITE), (p, buffer) ->
+                BranchGeometry.draw(buffer, p, false, state.age, state.growth, state.mended, x, y, z));
     }
 
     /** Everything the geometry needs, snapshotted once per frame. */
