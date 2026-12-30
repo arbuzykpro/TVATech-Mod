@@ -104,7 +104,7 @@ public final class TemPadMenu {
                     break;
                 }
                 List<TvaMarks.Mark> marks = new ArrayList<>(TvaMarks.of(player));
-                if (marks.size() >= TvaMarks.MAX_MARKS) {
+                if (marks.size() >= Workshop.marks(player)) {
                     marks.remove(0);
                 }
                 String dim = action.mdim().strip();

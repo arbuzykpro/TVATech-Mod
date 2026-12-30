@@ -22,6 +22,7 @@ public final class TvaOutfits {
     private static final TagKey<Item> REPAIRS = TagKey.create(Registries.ITEM, id("repairs_outfits"));
 
     private static final ArmorMaterial MINUTEMAN = material("minuteman", 22, 2, 5, 6, 2, 14, 1.0F);
+    private static final ArmorMaterial HORNED = material("horned", 60, 3, 6, 8, 4, 25, 2.0F);
     private static final ArmorMaterial MOBIUS = material("mobius", 10, 1, 2, 3, 1, 15, 0.0F);
     private static final ArmorMaterial VARIANT = material("variant", 12, 1, 2, 4, 1, 15, 0.0F);
 
@@ -44,6 +45,10 @@ public final class TvaOutfits {
 
     public static Item minutemanHelmet(Item.Properties properties) {
         return piece(properties, MINUTEMAN, ArmorType.HELMET);
+    }
+
+    public static Item hornedCrown(Item.Properties properties) {
+        return piece(properties, HORNED, ArmorType.HELMET);
     }
 
     public static Item minutemanChestplate(Item.Properties properties) {

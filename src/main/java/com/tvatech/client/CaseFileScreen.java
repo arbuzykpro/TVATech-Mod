@@ -3,7 +3,9 @@ package com.tvatech.client;
 import com.tvatech.entity.TvaPerson;
 import com.tvatech.system.Career;
 import com.tvatech.system.TvaStaff;
+import com.tvatech.system.Guide;
 import com.tvatech.system.VariantHunts;
+import com.tvatech.system.Workshop;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -34,7 +36,10 @@ public class CaseFileScreen extends Screen {
     private static final int TRIAL = 2;
     private static final int BADGE = 3;
     private static final int OFFER = 4;
-    private static final String[] TITLES = {"title", "court", "trial", "badge", "offer"};
+    private static final int TIMELINE = 5;
+    private static final int WORKSHOP = 6;
+    private static final int GUIDE = 7;
+    private static final String[] TITLES = {"title", "court", "trial", "badge", "offer", "timeline", "workshop", "guide"};
 
     private final int[] data;
     private final int page;
@@ -54,7 +59,7 @@ public class CaseFileScreen extends Screen {
         for (int i = 0; i < parts.length; i++) {
             data[i] = Integer.parseInt(parts[i]);
         }
-        page = Math.max(DESK, Math.min(OFFER, data[0]));
+        page = Math.max(DESK, Math.min(GUIDE, data[0]));
     }
 
     private int merits() {
@@ -67,7 +72,7 @@ public class CaseFileScreen extends Screen {
 
     @Override
     protected void init() {
-        winH = page == DESK || page == BADGE ? WIN_H : COURT_H;
+        winH = page == DESK || page == BADGE || page == GUIDE ? WIN_H : COURT_H;
         winX = (this.width - WIN_W) / 2;
         winY = (this.height - winH) / 2;
         x = winX + 12;
@@ -86,7 +91,7 @@ public class CaseFileScreen extends Screen {
         TvaUi.glass(graphics, UI, winX + 6, winY + 6, WIN_W - 12, winH - 12);
         TvaUi.title(graphics, this.font, UI, line("screen.case." + TITLES[page]), x, winY + 12, w);
         Component purse = line("screen.case.merits", String.valueOf(merits()));
-        if (page != OFFER) {
+        if (page != OFFER && page != TIMELINE && page != GUIDE) {
             graphics.text(this.font, purse, x + w - this.font.width(purse), winY + 12, UI.text(), false);
         }
         switch (page) {
@@ -94,6 +99,9 @@ public class CaseFileScreen extends Screen {
             case TRIAL -> drawTrial(graphics, mouseX, mouseY);
             case BADGE -> drawBadge(graphics, mouseX, mouseY);
             case OFFER -> drawThrone(graphics, mouseX, mouseY);
+            case TIMELINE -> drawTimeline(graphics, mouseX, mouseY);
+            case WORKSHOP -> drawWorkshop(graphics, mouseX, mouseY);
+            case GUIDE -> drawGuide(graphics);
             default -> drawDesk(graphics, mouseX, mouseY);
         }
         TvaUi.powerOn(graphics, UI, winX + 6, winY + 6, WIN_W - 12, winH - 12);
@@ -244,6 +252,67 @@ public class CaseFileScreen extends Screen {
         }
     }
 
+    /** The same desk, seen from the other side. */
+    private void drawTimeline(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        int y = winY + 29;
+        graphics.text(this.font, line("screen.case.timeline_1"), x, y, UI.bright(), false);
+        graphics.text(this.font, line("screen.case.timeline_2"), x, y + 11, UI.dim(), false);
+        y += 27;
+        for (int i = 0; i < 3; i++) {
+            button(graphics, mouseX, mouseY, x, y, BUTTON_W, line("desk.button." + i), true, true, "timeline " + i);
+            graphics.text(this.font, line("desk.effect." + i), x + BUTTON_W + 7, y + 3, UI.text(), false);
+            y += BUTTON_H + 5;
+        }
+    }
+
+    private void drawWorkshop(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        int y = winY + 29;
+        for (int i = 0; i < Workshop.UPGRADES; i++) {
+            int level = data[7 + i];
+            int price = Workshop.price(level);
+            boolean full = level >= Workshop.TOP;
+            graphics.text(this.font, line("ob.upgrade." + i, String.valueOf(level)), x, y + 3, UI.bright(), false);
+            graphics.text(this.font, line("ob.effect." + i), x + 106, y + 3, UI.dim(), false);
+            button(graphics, mouseX, mouseY, x + w - BUTTON_W, y, BUTTON_W, full ? line("ob.max")
+                    : line("ob.price", String.valueOf(price)), !full && merits() >= price, true, "upgrade " + i);
+            y += BUTTON_H + 5;
+        }
+        y += 5;
+        Workshop.Part part = Workshop.PARTS.get(Math.floorMod(data[11], Workshop.PARTS.size()));
+        boolean done = data[10] != 0;
+        graphics.text(this.font, done ? line("ob.job_done") : line("ob.job", String.valueOf(part.count()),
+                new ItemStack(part.item().get()).getHoverName()), x, y + 3, UI.text(), false);
+        if (!done) {
+            button(graphics, mouseX, mouseY, x + w - BUTTON_W, y, BUTTON_W, line("ob.job_button"), true, true, "repair");
+        }
+    }
+
+    /** What is done, what is next, and what comes after. */
+    private void drawGuide(GuiGraphicsExtractor graphics) {
+        int bits = data[7];
+        int next = Guide.next(bits);
+        int y = winY + 27;
+        if (next >= Guide.STEPS.length) {
+            graphics.text(this.font, line("screen.case.guide_done"), x, y, UI.bright(), false);
+        } else {
+            graphics.text(this.font, line("screen.case.guide_next"), x, y, UI.dim(), false);
+            int textY = y;
+            for (var part : this.font.split(line("advancement." + Guide.STEPS[next] + ".description"), w - 34)) {
+                graphics.text(this.font, part, x + 32, textY, UI.bright(), false);
+                textY += 10;
+            }
+        }
+        y += 33;
+        for (int i = 0; i < Guide.STEPS.length; i++) {
+            boolean done = (bits >> i & 1) != 0;
+            int color = done ? 0xFF7FC46A : i == next ? UI.bright() : UI.dim();
+            graphics.fill(x + 2, y + 1, x + 9, y + 8, done ? 0xFF7FC46A : 0xFF120904);
+            TvaUi.frame(graphics, x + 2, y + 1, 7, 7, color);
+            graphics.text(this.font, line("advancement." + Guide.STEPS[i] + ".title"), x + 15, y, color, false);
+            y += 11;
+        }
+    }
+
     // ------------------------------------------------------------------
     // The badge
     // ------------------------------------------------------------------
@@ -313,7 +382,7 @@ public class CaseFileScreen extends Screen {
         var player = Minecraft.getInstance().player;
         if (hot != null && player != null) {
             player.connection.sendCommand("tvacase " + hot);
-            if (!hot.startsWith("buy") && !hot.equals("drop") && !hot.equals("career") && !hot.startsWith("partner")) {
+            if (!hot.startsWith("buy") && !hot.equals("drop") && !hot.equals("career") && !hot.startsWith("upgrade") && !hot.equals("repair") && !hot.startsWith("partner")) {
                 onClose();
             }
             return true;

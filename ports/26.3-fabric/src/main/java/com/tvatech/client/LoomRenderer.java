@@ -25,7 +25,7 @@ public class LoomRenderer extends EntityRenderer<LoomEntity, LoomRenderer.State>
     @Override
     public boolean shouldRender(LoomEntity entity, Frustum frustum,
                                 double x, double y, double z, float partialTicks) {
-        return frustum.isVisible(entity.getBoundingBox().inflate(4.0)) && entity.distanceToSqr(x, y, z) < 96 * 96;
+        return frustum.isVisible(entity.getBoundingBox().inflate(20.0)) && entity.distanceToSqr(x, y, z) < 96 * 96;
     }
 
     @Override

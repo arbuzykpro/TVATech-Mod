@@ -121,7 +121,7 @@ public final class TvaMarks {
     /** Drops the oldest mark when the player is at the cap. */
     public static void add(ServerPlayer player, ServerLevel level, int x, int y, int z) {
         List<Mark> marks = new ArrayList<>(of(player));
-        if (marks.size() >= MAX_MARKS) {
+        if (marks.size() >= Workshop.marks(player)) {
             marks.remove(0);
         }
 

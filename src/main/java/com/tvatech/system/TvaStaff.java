@@ -76,6 +76,7 @@ public final class TvaStaff {
                 case TvaPerson.JUDGE -> "staff.name.judge";
                 case TvaPerson.MINUTEMAN -> "staff.name.minuteman";
                 case TvaPerson.CLERK -> "staff.name.clerk";
+                case TvaPerson.OB -> "staff.name.ob";
                 default -> "staff.name.cuffed";
             });
         }
@@ -88,6 +89,8 @@ public final class TvaStaff {
     static {
         // Just off the landing, where nobody can miss him.
         POSTS.add(new Post(TvaPerson.MOBIUS, 0, 3.5, F + 1, -21.5, 180.0F));
+        // Behind his counter in the basement.
+        POSTS.add(new Post(TvaPerson.OB, 0, -34.5, TvaBuilding.BASEMENT + 1, 12.5, 180.0F));
         // Reception, both desks.
         POSTS.add(new Post(TvaPerson.CLERK, 0, 7.6, F + 1, -29.5, 90.0F));
         POSTS.add(new Post(TvaPerson.CLERK, 3, -6.6, F + 1, -29.5, -90.0F));

@@ -79,7 +79,7 @@ public final class TvaEvents {
             com.tvatech.system.MissMinutes.clear(player.getUUID());
             com.tvatech.system.TheVoid.clear(player.getUUID());
             com.tvatech.system.VariantHunts.clear(player.getUUID());
-            com.tvatech.system.NexusEvents.clear(player.getUUID());
+            com.tvatech.system.NexusEvents.left(player.getUUID());
         });
         // Anything said with the Minutes prefix goes to Miss Minutes.
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) ->

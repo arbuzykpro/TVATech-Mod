@@ -52,6 +52,9 @@ public final class TemporalLoom {
 
     /** Is the rest of the machine there? */
     public static boolean isBuilt(Level level, BlockPos pos) {
+        if (LoomRoom.isOurs(level, pos)) {
+            return true;
+        }
         BlockPos floor = pos.below();
         if (!level.getBlockState(floor).is(ModContent.ARC_REACTOR.get())) {
             return false;
@@ -85,6 +88,9 @@ public final class TemporalLoom {
     }
 
     public static void tick(ServerLevel level, BlockPos pos, TemporalLoomBlockEntity loom) {
+        if (LoomRoom.isOurs(level, pos)) {
+            loom.set(SAFE * 3 / 5, 0);
+        }
         BlockState state = level.getBlockState(pos);
         int fuel = loom.fuel();
         boolean running = fuel > 0 && isBuilt(level, pos);
@@ -137,7 +143,7 @@ public final class TemporalLoom {
             loom.rings.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
             level.addFreshEntity(loom.rings);
         }
-        loom.rings.keepAlive(percent(fuel));
+        loom.rings.keepAlive(percent(fuel) + (LoomRoom.isOurs(level, pos) ? LoomRoom.GIANT : 0));
     }
 
     private static void warn(ServerLevel level, BlockPos pos, net.minecraft.network.chat.Component line) {
@@ -182,7 +188,9 @@ public final class TemporalLoom {
                 || !(server.getBlockEntity(pos) instanceof TemporalLoomBlockEntity loom)) {
             return InteractionResult.SUCCESS;
         }
-        if (!isBuilt(level, pos)) {
+        if (LoomRoom.isOurs(level, pos)) {
+            TvaFeedback.actionBar(agent, TvaMessages.tell("heist.look"));
+        } else if (!isBuilt(level, pos)) {
             TvaFeedback.actionBar(agent, TvaMessages.tell("loom.unbuilt"));
         } else if (meal > 0) {
             loom.set(Math.min(loom.fuel() + meal * INGOT, 3 * SAFE), loom.fuse());

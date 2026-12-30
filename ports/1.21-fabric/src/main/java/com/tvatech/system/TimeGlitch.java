@@ -78,7 +78,7 @@ public final class TimeGlitch {
     public static void noteUse(ServerPlayer player, BlockPos origin, BlockPos destination, int hours) {
         NexusEvents.note(player, hours);
         Career.did(player, Career.JUMPS);
-        if (!TvaConfig.timeGlitchEnabled) {
+        if (!TvaConfig.timeGlitchEnabled || GodLoki.is(player)) {
             return;
         }
         ServerLevel level = (ServerLevel) player.level();

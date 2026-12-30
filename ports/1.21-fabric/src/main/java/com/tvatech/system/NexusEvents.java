@@ -53,6 +53,8 @@ public final class NexusEvents {
     static final int BRANCHING = 1;
     static final int WANTED = 2;
     static final int ARRESTED = 3;
+    /** Has the TVA's own Loom, or did a moment ago. */
+    static final int HEIST = 4;
 
     static final int FULL = 100;
     private static final int WARNING = 65;
@@ -117,7 +119,7 @@ public final class NexusEvents {
     /** Somebody bent time. */
     static void note(ServerPlayer player, int hours) {
         if (!TvaConfig.nexusEvents || player.isCreative() || player.isSpectator() || state(player) != CALM
-                || Citadel.ending(player) == Citadel.THRONE) {
+                || Citadel.ending(player) == Citadel.THRONE || GodLoki.is(player)) {
             return;
         }
         int before = strain(player);
@@ -129,6 +131,9 @@ public final class NexusEvents {
     }
 
     static void copy(ServerPlayer from, ServerPlayer to) {
+        GodLoki.copy(from, to);
+        Council.copy(from, to);
+        Workshop.copy(from, to);
         for (String key : KEYS) {
             put(to, key, get(from, key));
         }
@@ -137,6 +142,13 @@ public final class NexusEvents {
             put(to, KEY_STATE, CALM);
             put(to, KEY_STRAIN, 0);
         }
+    }
+
+    /** Somebody left the game. */
+    public static void left(UUID who) {
+        clear(who);
+        Council.clear(who);
+        GodLoki.clear(who);
     }
 
     public static void clear(UUID who) {
@@ -165,6 +177,8 @@ public final class NexusEvents {
     // ------------------------------------------------------------------
 
     public static void tick(MinecraftServer server) {
+        Council.tick(server);
+        GodLoki.tick(server);
         for (ServerPlayer player : new ArrayList<>(server.getPlayerList().getPlayers())) {
             if (!player.isAlive() || player.isChangingDimension()) {
                 continue;
@@ -182,7 +196,7 @@ public final class NexusEvents {
             trouble.age++;
             switch (state) {
                 case BRANCHING -> branch(server.overworld(), player, trouble);
-                case WANTED -> hunt(player, trouble);
+                case WANTED, HEIST -> hunt(player, trouble);
                 default -> court(player, trouble);
             }
         }
@@ -331,16 +345,78 @@ public final class NexusEvents {
                 6.0F, 0.8F);
     }
 
+    /** Can the one at the desk send somebody after them? */
+    static boolean canChase(ServerPlayer player) {
+        return TvaConfig.nexusEvents && TvaConfig.tvaStaff && player.isAlive() && state(player) == CALM
+                && !player.isCreative() && !player.isSpectator() && Citadel.ending(player) != Citadel.THRONE
+                && !GodLoki.is(player) && !TheVoid.isIn(player) && !TemPadMenu.TVA.equals(player.level().dimension());
+    }
+
+    static void chase(ServerPlayer player) {
+        clear(player.getUUID());
+        redLine(player, TROUBLES.computeIfAbsent(player.getUUID(), k -> new Trouble()));
+    }
+
+    /** Prunes whatever grows because of them. */
+    static boolean soothe(ServerPlayer player) {
+        int state = state(player);
+        if (state == BRANCHING || state == CALM && strain(player) > 0) {
+            calm(player, 0);
+            return true;
+        }
+        return false;
+    }
+
+    /** They took the Loom. @return false when nobody minds */
+    static boolean steal(ServerPlayer player) {
+        if (!TvaConfig.nexusEvents || state(player) == ARRESTED) {
+            return false;
+        }
+        clear(player.getUUID());
+        put(player, KEY_STATE, HEIST);
+        put(player, KEY_LEFT, LoomRoom.HEIST);
+        Trouble trouble = new Trouble();
+        // A head start.
+        trouble.lost = -200;
+        TROUBLES.put(player.getUUID(), trouble);
+        return true;
+    }
+
+    /** @return true when the heist is over, one way or the other */
+    private static boolean heist(ServerPlayer player, Trouble trouble, int left) {
+        if (LoomRoom.isBack(player.level().getServer())) {
+            calm(player, Math.min(strain(player), 60));
+            TvaFeedback.chat(player, TvaMessages.tell("heist.returned").withStyle(ChatFormatting.GREEN));
+            Career.grant(player, "heist");
+            return true;
+        }
+        if (player.isCreative() || player.isSpectator()) {
+            calm(player, 0);
+            return true;
+        }
+        if (left <= 0) {
+            LoomRoom.tooLate(player);
+            arrest(player, trouble);
+            return true;
+        }
+        return false;
+    }
+
     private static void hunt(ServerPlayer player, Trouble trouble) {
+        boolean heist = state(player) == HEIST;
         ServerLevel level = (ServerLevel) player.level();
         int left = get(player, KEY_LEFT) - 1;
         put(player, KEY_LEFT, left);
-        if (left <= 0 || player.isCreative() || player.isSpectator() || TheVoid.isIn(player)) {
+        if (heist) {
+            if (heist(player, trouble, left)) {
+                return;
+            }
+        } else if (left <= 0 || player.isCreative() || player.isSpectator() || TheVoid.isIn(player)) {
             calm(player, 40);
             TvaFeedback.chat(player, TvaMessages.tell("nexus.escaped").withStyle(ChatFormatting.GOLD));
             return;
         }
-        if (TemPadMenu.TVA.equals(level.dimension())) {
+        if (!heist && TemPadMenu.TVA.equals(level.dimension())) {
             // Of all the places to hide.
             arrest(player, trouble);
             return;
@@ -358,12 +434,17 @@ public final class NexusEvents {
             var path = person.getNavigation().getPath();
             coming |= path != null && path.canReach();
             if (distance < GRAB * GRAB && person.hasLineOfSight(player)) {
+                if (heist && !LoomRoom.takeBack(player)) {
+                    // They hid it. Now nobody can put it back in time.
+                    LoomRoom.tooLate(player);
+                }
                 arrest(player, trouble);
                 return;
             }
         }
         trouble.lost = close && coming ? 0 : trouble.lost + 1;
-        if (trouble.lost > 100 && !TemporalTravelFX.isTravelling(player)) {
+        if (trouble.lost > 100 && !TemporalTravelFX.isTravelling(player)
+                && !(heist && (!TvaConfig.tvaStaff || TheVoid.isIn(player)))) {
             // They have doors as well.
             trouble.lost = 0;
             if (close) {
@@ -381,7 +462,7 @@ public final class NexusEvents {
             }
         }
         if (trouble.age % 5 == 0) {
-            TvaFeedback.actionBar(player, TvaMessages.plain("nexus.run", String.valueOf(left / 20))
+            TvaFeedback.actionBar(player, TvaMessages.plain(heist ? "heist.run" : "nexus.run", String.valueOf(left / 20))
                     .withStyle(ChatFormatting.RED));
         }
     }

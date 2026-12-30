@@ -18,12 +18,13 @@ public final class TvaOutfits {
     private TvaOutfits() {}
 
     private static final ArmorMaterial MINUTEMAN = material("minuteman", 2, 5, 6, 2, 14, 1.0F);
+    private static final ArmorMaterial HORNED = material("horned", 3, 6, 8, 4, 25, 2.0F);
     private static final ArmorMaterial MOBIUS = material("mobius", 1, 2, 3, 1, 15, 0.0F);
     private static final ArmorMaterial VARIANT = material("variant", 1, 2, 4, 1, 15, 0.0F);
 
     private static ArmorMaterial material(String name, int boots, int legs, int chest, int helmet,
                                           int enchanting, float toughness) {
-        return new Cloth(TVATech.MODID + ":" + name, name.equals("minuteman") ? 22 : name.equals("mobius") ? 10 : 12,
+        return new Cloth(TVATech.MODID + ":" + name, name.equals("horned") ? 60 : name.equals("minuteman") ? 22 : name.equals("mobius") ? 10 : 12,
                 Map.of(ArmorItem.Type.BOOTS, boots, ArmorItem.Type.LEGGINGS, legs,
                         ArmorItem.Type.CHESTPLATE, chest, ArmorItem.Type.HELMET, helmet), enchanting, toughness);
     }
@@ -82,6 +83,10 @@ public final class TvaOutfits {
 
     public static Item minutemanHelmet() {
         return piece(MINUTEMAN, ArmorItem.Type.HELMET);
+    }
+
+    public static Item hornedCrown() {
+        return piece(HORNED, ArmorItem.Type.HELMET);
     }
 
     public static Item minutemanChestplate() {

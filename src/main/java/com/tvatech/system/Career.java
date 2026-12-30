@@ -69,7 +69,7 @@ public final class Career {
     // ------------------------------------------------------------------
 
     /** A real day, so turning the world's clock does not bring new work. */
-    private static int today() {
+    static int today() {
         return (int) (System.currentTimeMillis() / 86_400_000L);
     }
 

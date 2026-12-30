@@ -20,6 +20,7 @@ public final class TvaOutfits {
     private TvaOutfits() {}
 
     private static final Holder<ArmorMaterial> MINUTEMAN = material("minuteman", 2, 5, 6, 2, 14, 1.0F);
+    private static final Holder<ArmorMaterial> HORNED = material("horned", 3, 6, 8, 4, 25, 2.0F);
     private static final Holder<ArmorMaterial> MOBIUS = material("mobius", 1, 2, 3, 1, 15, 0.0F);
     private static final Holder<ArmorMaterial> VARIANT = material("variant", 1, 2, 4, 1, 15, 0.0F);
 
@@ -41,6 +42,10 @@ public final class TvaOutfits {
 
     public static Item minutemanHelmet() {
         return piece(MINUTEMAN, ArmorItem.Type.HELMET, 22);
+    }
+
+    public static Item hornedCrown() {
+        return piece(HORNED, ArmorItem.Type.HELMET, 60);
     }
 
     public static Item minutemanChestplate() {

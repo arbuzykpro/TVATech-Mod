@@ -1,0 +1,23 @@
+{
+  "parent": "tvatech:heist",
+  "display": {
+    "icon": {
+      "item": "tvatech:temporal_loom"
+    },
+    "title": {
+      "translate": "tvatech.advancement.multiverse.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.multiverse.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "closed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

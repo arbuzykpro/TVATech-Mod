@@ -126,7 +126,7 @@ public final class TimedoorPortal {
 
         int age;
         /** The age at which the door shuts itself. */
-        int expires = LIFETIME;
+        int expires;
         int closeAge;
         boolean closing;
 
@@ -134,6 +134,7 @@ public final class TimedoorPortal {
                 Destination destination) {
             this.playerId = player.getUUID();
             this.player = player;
+            this.expires = Workshop.doorTime(player);
             this.origin = origin;
             this.pos = pos;
             this.base = BlockPos.containing(pos);
@@ -296,7 +297,7 @@ public final class TimedoorPortal {
             // rest of the crew can follow through the same doorway.
             if (depart(session, opener)) {
                 session.openerDeparted = true;
-                session.expires = session.age + LIFETIME;   // a full window for whoever follows
+                session.expires = session.age + Workshop.doorTime(opener);   // a full window for whoever follows
             } else {
                 // Refused (no charge, cooling down, ...): the gadget's
                 // feedback already said why. Shut the door as before.

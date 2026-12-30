@@ -1,0 +1,23 @@
+{
+  "parent": "tvatech:nexus",
+  "display": {
+    "icon": {
+      "id": "tvatech:temporal_loom"
+    },
+    "title": {
+      "translate": "tvatech.advancement.heist.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.heist.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "closed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -48,6 +48,10 @@ public final class MinutesPersona {
 
     /** First match wins, so the specific ones come first. */
     private static final List<Note> NOTES = List.of(
+        note("steal.*loom|tva'?s? loom|loom heist|loom room", "The TVA's own Loom is in the basement, past the reset room. Take it and you have one minute to put it back, hon, or the multiverse breaks. Please don't."),
+        note("\\bo\\.? ?b\\b|ouroboros|upgrades?\\b|workshop|repairs and advancement", "O.B. works in the TVA basement, down the corridor behind the reset room. He upgrades your TemPad for merits, and pays merits for spare parts once a day."),
+        note("god loki|glorious purpose|horned crown|world tree|time slip on purpose", "Meet He Who Remains first. Then, while the multiverse is breaking, walk out to where the TVA's Loom was and hold on to the timelines."),
+        note("council|kangs?\\b", "Beat He Who Remains and the Council of Kangs will visit you, three times. Beat them all and they leave you alone, sug."),
         note("\\bloom\\b", "Put the Temporal Loom on an Arc Reactor, with a Block of Chronovium two steps from the reactor on "
             + "all four sides, and feed it chronovium ingots. TemPads within 24 blocks then need no batteries. Over 100 "
             + "percent it explodes, unless you sneak and right-click it with an empty hand."),

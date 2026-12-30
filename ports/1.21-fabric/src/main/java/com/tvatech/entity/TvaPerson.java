@@ -42,6 +42,9 @@ public class TvaPerson extends PathfinderMob {
     /** The one at the end of time. */
     public static final int REMAINS = 8;
 
+    /** Ouroboros, repairs and advancement. */
+    public static final int OB = 9;
+
     private static final int SITTING = 1;
     private static final int DAZED = 2;
     private static final int CUFFED = 4;

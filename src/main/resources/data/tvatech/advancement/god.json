@@ -1,0 +1,23 @@
+{
+  "parent": "tvatech:multiverse",
+  "display": {
+    "icon": {
+      "id": "tvatech:horned_crown"
+    },
+    "title": {
+      "translate": "tvatech.advancement.god.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.god.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "closed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

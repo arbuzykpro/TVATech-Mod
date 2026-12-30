@@ -54,6 +54,7 @@ public final class TvaVault {
             com.tvatech.TVATech.LOG.warn("TVA: could not set the world border: {}", e.toString());
         }
         if (data.edition >= EDITION && isStanding(level)) {
+            LoomRoom.ensureBuilt(level, false);
             return false;
         }
         long start = System.nanoTime();
@@ -61,6 +62,7 @@ public final class TvaVault {
         List<ItemStack> rescued = data.edition > 0 ? building.rescue() : List.of();
         int blocks = building.write();
         building.moveIn(rescued, LANDING);
+        LoomRoom.ensureBuilt(level, true);
         com.tvatech.TVATech.LOG.info("TVA: built edition {} ({} blocks, {} stacks rescued) in {} ms",
                 EDITION, blocks, rescued.size(), (System.nanoTime() - start) / 1_000_000);
         data.edition = EDITION;
@@ -71,6 +73,7 @@ public final class TvaVault {
 
     /** Somebody can be in there without a door: by command, or since before an update. */
     static void tick(MinecraftServer server) {
+        LoomRoom.tick(server);
         ServerLevel level = server.getLevel(TemPadMenu.TVA);
         if (level != null && !level.players().isEmpty()) {
             ensureBuilt(level, new BlockPos(0, FLOOR_Y, 0));
@@ -79,7 +82,7 @@ public final class TvaVault {
 
     /** The nearest spot to this one that is inside the walls. */
     static BlockPos inside(BlockPos pos) {
-        if (TvaOffices.holds(pos)) {
+        if (TvaOffices.holds(pos) || LoomRoom.holds(pos)) {
             return pos;
         }
         return new BlockPos(

@@ -292,6 +292,8 @@ public final class ModContent {
     // --- outfits ---
     public static final RegistryObject<Item> MINUTEMAN_HELMET = ITEMS.register("minuteman_helmet",
             () -> com.tvatech.item.TvaOutfits.minutemanHelmet(new Item.Properties().setId(ITEMS.key("minuteman_helmet"))));
+    public static final RegistryObject<Item> HORNED_CROWN = ITEMS.register("horned_crown",
+            () -> com.tvatech.item.TvaOutfits.hornedCrown(new Item.Properties().setId(ITEMS.key("horned_crown"))));
     public static final RegistryObject<Item> MINUTEMAN_CHESTPLATE = ITEMS.register("minuteman_chestplate",
             () -> com.tvatech.item.TvaOutfits.minutemanChestplate(new Item.Properties().setId(ITEMS.key("minuteman_chestplate"))));
     public static final RegistryObject<Item> MINUTEMAN_LEGGINGS = ITEMS.register("minuteman_leggings",
@@ -413,6 +415,7 @@ public final class ModContent {
                         output.accept(RESET_CHARGE_ITEM.get());
                         output.accept(TEMPORAL_LOOM_ITEM.get());
                         output.accept(MINUTEMAN_HELMET.get());
+                        output.accept(HORNED_CROWN.get());
                         output.accept(MINUTEMAN_CHESTPLATE.get());
                         output.accept(MINUTEMAN_LEGGINGS.get());
                         output.accept(MINUTEMAN_BOOTS.get());

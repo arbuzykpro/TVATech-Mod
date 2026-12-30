@@ -1,0 +1,23 @@
+{
+  "parent": "tvatech:case_closed",
+  "display": {
+    "icon": {
+      "id": "tvatech:arc_reactor"
+    },
+    "title": {
+      "translate": "tvatech.advancement.ob.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.ob.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "closed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

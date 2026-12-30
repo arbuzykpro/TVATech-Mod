@@ -1,5 +1,12 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+7.0.0 (all active versions)
+- The TVA has a Temporal Loom of its own, in a deep shaft behind the reset room. Steal it and you have one minute to put it back while Minutemen chase you. Too late, and you are arrested while the multiverse breaks: branches and doors everywhere, for a few minutes.
+- God Loki: if you have met He Who Remains, walk out to where the Loom was while the multiverse is breaking and hold on to the timelines. They grow into a glowing tree. You get a throne, the Horned Crown, free trips and no more time sickness. With the crown on, tap sneak twice to slip to where you look.
+- After the ending: if you took He Who Remains' place, sneak at his desk to send Minutemen after another player, prune everybody's branches or let them grow. If you beat him, the Council of Kangs visits you three times.
+- O.B. has a workshop in the TVA basement. He upgrades your TemPad for merits (doors that stay open longer, trips that cost nothing, more marks) and pays merits for spare parts once a day.
+- A guide: ask Miss Minutes "what should I do next?" and she shows every step from the first TemPad to the end. Five new advancements.
+
 6.0.4 (all active versions)
 - On servers, and in worlds opened to LAN while somebody else is playing, a trip to the past only moves the clock. Blocks and chests stay as they are, so nobody can take away what others built.
 - Server owners can allow real time travel with the new setting multiplayerRewind. It is off by default.

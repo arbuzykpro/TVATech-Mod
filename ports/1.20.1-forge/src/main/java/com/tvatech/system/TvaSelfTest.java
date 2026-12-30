@@ -59,6 +59,8 @@ public final class TvaSelfTest {
         checkNewNotes();
         checkStaff(server);
         checkEndOfTime(server);
+        checkHeist(server);
+        checkFinale(server);
         checkLongText();
         checkNoodle(server);
         checkSickness(server);
@@ -1383,6 +1385,50 @@ private static void checkFieldManual() {
         boolean calm = MinutesGrudge.hear(player, "ok sorry") != null && MinutesGrudge.cross(player) == 0;
         report("rudeness earns pranks and sorry ends them", offended && calm
                 && MinutesGrudge.hear(player, "how do i craft a tempad") == null);
+    }
+
+    private static void checkFinale(MinecraftServer server) {
+        ServerPlayer player = mockPlayer(server);
+        if (player == null) {
+            report("the big finale", false);
+            return;
+        }
+        int before = Workshop.doorTime(player);
+        int marks = Workshop.marks(player);
+        for (int i = 0; i < Workshop.UPGRADES; i++) {
+            TvaData.setEntityInt(player, "tva_up_" + i, 2);
+        }
+        report("O.B.'s upgrades do something", Workshop.doorTime(player) == before + 200
+                && Workshop.marks(player) == marks + 8);
+        boolean poor = TimeTravel.hasPower(player, 1);
+        TvaData.setEntityInt(player, "tva_god", 1);
+        report("God Loki travels for free", !poor && GodLoki.is(player) && TimeTravel.consumeBatteries(player, 5));
+        int found = 0;
+        for (var advancement : server.getAdvancements().getAllAdvancements()) {
+            for (String step : Guide.STEPS) {
+                found += advancement.getId().toString().equals("tvatech:" + step) ? 1 : 0;
+            }
+        }
+        report("every step of the guide exists", found == Guide.STEPS.length && Guide.next(0b1011) == 2);
+        report("the horned crown goes on your head", ModContent.HORNED_CROWN.get() != null);
+    }
+
+    private static void checkHeist(MinecraftServer server) {
+        ServerLevel tva = server.getLevel(TemPadMenu.TVA);
+        ServerPlayer player = mockPlayer(server);
+        if (tva == null || player == null) {
+            report("the TVA has a Loom of its own", false);
+            return;
+        }
+        TvaVault.ensureBuilt(tva, BlockPos.ZERO);
+        report("the TVA has a Loom of its own, and a way to it", LoomRoom.isStanding(tva));
+        tva.removeBlock(LoomRoom.LOOM, false);
+        player.getInventory().add(new ItemStack(ModContent.TEMPORAL_LOOM_ITEM.get()));
+        boolean wanted = NexusEvents.steal(player) && NexusEvents.state(player) == NexusEvents.HEIST;
+        report("taking it makes you wanted", wanted && !LoomRoom.isBack(server));
+        boolean back = LoomRoom.takeBack(player);
+        report("Minutemen put it back", back && LoomRoom.isBack(server) && !LoomRoom.takeBack(player));
+        NexusEvents.clear(player.getUUID());
     }
 
     private static void checkLoom(MinecraftServer server) {

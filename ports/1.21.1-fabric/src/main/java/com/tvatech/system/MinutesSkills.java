@@ -70,6 +70,10 @@ final class MinutesSkills {
         if (m.matches(".*\\b(?:what|which) variant am i\\b.*|.*\\bmy variant\\b.*")) {
             return "You're variant #" + TvaData.variantOf(player) + ", sug. It's not a compliment, it's bookkeeping.";
         }
+        if (m.matches(".*\\b(?:what (?:should|do|can) i do(?: next| now)?|what(?:'s| is) next|guide me|show me the guide|where do i start)\\b.*")) {
+            Guide.open(player);
+            return "Here's your file, hon. Follow the arrow!";
+        }
         if (ADVICE.matcher(m).find()) {
             return advice(player, level);
         }

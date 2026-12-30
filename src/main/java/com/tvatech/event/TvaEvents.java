@@ -100,7 +100,7 @@ public final class TvaEvents {
             com.tvatech.system.MissMinutes.clear(event.getEntity().getUUID());
             com.tvatech.system.TheVoid.clear(event.getEntity().getUUID());
             com.tvatech.system.VariantHunts.clear(event.getEntity().getUUID());
-            com.tvatech.system.NexusEvents.clear(event.getEntity().getUUID());
+            com.tvatech.system.NexusEvents.left(event.getEntity().getUUID());
         });
         PlayerEvent.PlayerChangedDimensionEvent.BUS.addListener(event -> {
             if (event.getEntity() instanceof ServerPlayer player) {

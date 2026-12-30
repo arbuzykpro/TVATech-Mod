@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "tvatech:horned"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "tvatech:horned"
+      }
+    ]
+  }
+}

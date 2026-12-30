@@ -21,6 +21,7 @@ final class PersonLooks {
     private static final Identifier[] TRICKSTER = skins("trickster", 1);
 
     private static final Identifier[] REMAINS = skins("remains", 1);
+    private static final Identifier[] OB = skins("ob", 1);
 
     private static Identifier[] skins(String name, int count) {
         Identifier[] out = new Identifier[count];
@@ -40,6 +41,7 @@ final class PersonLooks {
             case TvaPerson.BRUISER -> BRUISERS;
             case TvaPerson.TRICKSTER -> TRICKSTER;
             case TvaPerson.REMAINS -> REMAINS;
+            case TvaPerson.OB -> OB;
             default -> CLERKS;
         };
         return set[Math.floorMod(look, set.length)];
