@@ -1166,15 +1166,17 @@ final class TvaBuilding {
     }
 
     private BlockState state(String name) {
-        return states.computeIfAbsent(name, key -> {
-            try {
-                return BlockStateParser.parseForBlock(
-                        level.holderLookup(Registries.BLOCK), key, false).blockState();
-            } catch (CommandSyntaxException e) {
-                com.tvatech.TVATech.LOG.error("TVA: no such block here: {}", key);
-                return Blocks.STONE.defaultBlockState();
-            }
-        });
+        return states.computeIfAbsent(name, key -> parse(level, key));
+    }
+
+    static BlockState parse(ServerLevel level, String key) {
+        try {
+            return BlockStateParser.parseForBlock(
+                    level.holderLookup(Registries.BLOCK), key, false).blockState();
+        } catch (CommandSyntaxException e) {
+            com.tvatech.TVATech.LOG.error("TVA: no such block here: {}", key);
+            return Blocks.STONE.defaultBlockState();
+        }
     }
 
     // ------------------------------------------------------------------

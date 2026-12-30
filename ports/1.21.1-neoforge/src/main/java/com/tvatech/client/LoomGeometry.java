@@ -15,12 +15,20 @@ public final class LoomGeometry {
     private LoomGeometry() {}
 
     private static final float CENTRE = 2.3F;
+    private static final float BIG = 5.0F;
     private static final int THREADS = 22;
     private static final int STEPS = 26;
     private static final int SEGMENTS = 44;
 
     public static void draw(VertexConsumer buffer, PoseStack.Pose pose, float age, float load, float camX, float camY,
                             float camZ) {
+        if (load >= 10.0F) {
+            // The one in the TVA is five times the size.
+            pose.pose().scale(BIG);
+            draw(buffer, pose, age * 0.6F, load - 10.0F, camX / BIG, camY / BIG, camZ / BIG);
+            pose.pose().scale(1.0F / BIG);
+            return;
+        }
         float strain = clamp((load - 0.75F) / 0.35F);
         float shake = load > 1.0F ? 0.07F : 0.0F;
         float ox = shake * sin(age * 2.9F);
