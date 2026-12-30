@@ -1,0 +1,23 @@
+{
+  "parent": "tvatech:free",
+  "display": {
+    "icon": {
+      "id": "tvatech:time_stick"
+    },
+    "title": {
+      "translate": "tvatech.advancement.council.title"
+    },
+    "description": {
+      "translate": "tvatech.advancement.council.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "closed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

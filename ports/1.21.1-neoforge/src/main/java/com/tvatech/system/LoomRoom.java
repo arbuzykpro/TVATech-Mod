@@ -4,6 +4,7 @@ import com.tvatech.ModContent;
 import com.tvatech.TvaConfig;
 import com.tvatech.TvaMessages;
 import com.tvatech.entity.BranchEntity;
+import com.tvatech.entity.LoomEntity;
 import com.tvatech.util.TvaFeedback;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,11 +20,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -52,11 +55,16 @@ public final class LoomRoom {
     private static final BlockPos GANGWAY = new BlockPos(EDGE + 2, FLOOR + 1, 0);
     private static final String HOME = "gold_block";
     private static final String BROKEN = "crying_obsidian";
+    private static final String TREE = "emerald_block";
+    /** Where the one who holds it all sits down. */
+    static final BlockPos THRONE = LOOM.offset(2, -1, 0);
+    /** Added on top of {@link #GIANT}: not a loom any more, but a tree. */
+    private static final int GROWN = 1000;
 
     /** How long a thief has to think again. */
     static final int HEIST = 60 * 20;
     /** How long the multiverse takes to calm down. */
-    private static final int CHAOS = 150 * 20;
+    private static final int CHAOS = 200 * 20;
     /** Branches in the world at once, so old computers live through it too. */
     private static final int BRANCHES = 6;
     /** Added to the load of the big one, so that it is drawn big. */
@@ -68,6 +76,9 @@ public final class LoomRoom {
     private static ServerLevel checked;
     private static int chaos;
     private static int missing;
+    /** Somebody at the end of time lets it all grow, for a while. */
+    private static int growing;
+    private static LoomEntity lights;
 
     // ------------------------------------------------------------------
     // The rooms
@@ -89,7 +100,7 @@ public final class LoomRoom {
         if (checked == level && !again) {
             return;
         }
-        boolean there = mark(level, HOME) || mark(level, BROKEN);
+        boolean there = mark(level, HOME) || mark(level, BROKEN) || mark(level, TREE);
         if (!there) {
             build(level);
         }
@@ -274,7 +285,7 @@ public final class LoomRoom {
     }
 
     static void tick(MinecraftServer server) {
-        if (chaos > 0) {
+        if (chaos > 0 || growing > 0) {
             unravel(server);
         }
         ServerLevel level = server.getLevel(TemPadMenu.TVA);
@@ -290,9 +301,26 @@ public final class LoomRoom {
                 TvaFeedback.actionBar(player, TvaMessages.tell("heist.fell").withStyle(ChatFormatting.GOLD));
             }
         }
-        if (!level.hasChunkAt(LOOM) || isBack(server)) {
+        if (!level.hasChunkAt(LOOM)) {
+            return;
+        }
+        if (mark(level, TREE)) {
+            light(level, GIANT + GROWN);
+            return;
+        }
+        if (isBack(server)) {
             missing = 0;
             return;
+        }
+        if (chaos > 0) {
+            // What is left of it, coming apart.
+            light(level, GIANT + 125);
+            for (ServerPlayer player : new ArrayList<>(level.players())) {
+                if (GodLoki.walk(level, player)) {
+                    becomeTree(level);
+                    return;
+                }
+            }
         }
         ServerPlayer thief = null;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -321,6 +349,44 @@ public final class LoomRoom {
         }
     }
 
+    private static void light(ServerLevel level, int load) {
+        if (lights == null || lights.isRemoved() || lights.level() != level) {
+            lights = new LoomEntity(ModContent.LOOM.get(), level);
+            lights.setPos(LOOM.getX() + 0.5, LOOM.getY() + 1.0, LOOM.getZ() + 0.5);
+            level.addFreshEntity(lights);
+        }
+        lights.keepAlive(load);
+    }
+
+    /** No machine needed any more. */
+    private static void becomeTree(ServerLevel level) {
+        chaos = 0;
+        WILD.keySet().forEach(BranchEntity::discard);
+        WILD.clear();
+        set(level, MARK.getX(), MARK.getY(), MARK.getZ(), TREE);
+        BlockPos seat = LOOM.below();
+        box(level, CX - 2, seat.getY(), -2, CX + 2, seat.getY() + 1, 2, "air");
+        box(level, CX - 1, seat.getY(), -1, CX, seat.getY(), 1, "gold_block");
+        set(level, CX + 1, seat.getY(), 0, "waxed_cut_copper_stairs[facing=west]");
+        set(level, CX, seat.getY() + 1, 0, "waxed_cut_copper_stairs[facing=west]");
+        for (int side = -1; side <= 1; side += 2) {
+            set(level, CX, seat.getY() + 1, side, "gold_block");
+        }
+        box(level, CX - 1, seat.getY() + 1, -1, CX - 1, seat.getY() + 2, 1, "gold_block");
+        set(level, CX - 1, seat.getY() + 3, 0, "emerald_block");
+        light(level, GIANT + GROWN);
+    }
+
+    static void grow() {
+        growing = 90 * 20;
+    }
+
+    static void stopGrowing() {
+        growing = 0;
+        WILD.keySet().forEach(BranchEntity::discard);
+        WILD.clear();
+    }
+
     /** It is gone. Whoever stands next to the empty pedestal did it. */
     private static void blame(ServerLevel level) {
         ServerPlayer thief = null;
@@ -335,12 +401,28 @@ public final class LoomRoom {
         if (thief == null || !NexusEvents.steal(thief)) {
             return;
         }
+        // Straight into their pockets, or they could not put it back.
+        for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, new AABB(LOOM).inflate(6.0))) {
+            if (drop.getItem().is(ModContent.TEMPORAL_LOOM_ITEM.get())) {
+                drop.discard();
+            }
+        }
+        if (!holds(thief)) {
+            ItemStack loom = new ItemStack(ModContent.TEMPORAL_LOOM_ITEM.get());
+            if (!thief.getInventory().add(loom)) {
+                thief.drop(loom, false);
+            }
+        }
         for (ServerPlayer player : level.players()) {
             TvaFeedback.chat(player, TvaMessages.tell(player == thief ? "heist.stolen" : "heist.alarm", thief.getName())
                     .withStyle(ChatFormatting.RED));
         }
         level.playSound(null, LOOM, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 3.0F, 0.5F);
         TimeTravel.log(thief, "Stole the Temporal Loom");
+    }
+
+    private static boolean holds(ServerPlayer thief) {
+        return thief.getInventory().contains(new ItemStack(ModContent.TEMPORAL_LOOM_ITEM.get()));
     }
 
     /** Takes the Loom out of a thief's pockets. */
@@ -388,12 +470,15 @@ public final class LoomRoom {
 
     /** Branches shoot up around everybody and doors open to nowhere. It looks worse than it is. */
     private static void unravel(MinecraftServer server) {
-        chaos--;
+        boolean broken = chaos > 0;
+        chaos = Math.max(0, chaos - 1);
+        growing = Math.max(0, growing - 1);
+        int left = Math.max(chaos, growing);
         WILD.entrySet().removeIf(wild -> {
             int age = wild.getValue() + 1;
             wild.setValue(age);
             wild.getKey().setGrowth(Math.min(100, age / 4));
-            if (age > 700 || chaos <= 0) {
+            if (age > 700 || left <= 0) {
                 wild.getKey().discard();
             }
             return wild.getKey().isRemoved();
@@ -403,7 +488,7 @@ public final class LoomRoom {
                 continue;
             }
             ServerLevel level = (ServerLevel) player.level();
-            int beat = (chaos + player.getId() * 17) % 120;
+            int beat = (left + player.getId() * 17) % 120;
             if (beat == 0 && WILD.size() < BRANCHES) {
                 Vec3 root = near(level, player, 26.0 + RANDOM.nextInt(40));
                 if (root != null) {
@@ -412,22 +497,22 @@ public final class LoomRoom {
                     level.addFreshEntity(branch);
                     WILD.put(branch, 0);
                 }
-            } else if (beat == 60) {
+            } else if (beat == 60 && broken) {
                 Vec3 at = near(level, player, 8.0 + RANDOM.nextInt(10));
                 if (at != null) {
                     ArrivalPortal.open(level, at, RANDOM.nextInt(360), TvaPortalStyle.FACTORY, false);
                     level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1.5, at.z, 60, 0.6, 1.2, 0.6, 0.1);
                 }
             }
-            if (beat % 40 == 0) {
+            if (beat % 40 == 0 && broken) {
                 level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2.0F, 0.5F);
             }
-            if (chaos % 5 == 0 && NexusEvents.state(player) == NexusEvents.CALM) {
+            if (broken && chaos % 5 == 0 && NexusEvents.state(player) == NexusEvents.CALM) {
                 TvaFeedback.actionBar(player, TvaMessages.plain("heist.chaos", String.valueOf(chaos / 20))
                         .withStyle(chaos % 20 < 10 ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE));
             }
         }
-        if (chaos <= 0) {
+        if (broken && chaos == 0) {
             missing = 1;
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 TvaFeedback.chat(player, TvaMessages.tell("heist.calm").withStyle(ChatFormatting.GOLD));

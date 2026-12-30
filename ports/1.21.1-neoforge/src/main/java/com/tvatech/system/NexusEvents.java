@@ -119,7 +119,7 @@ public final class NexusEvents {
     /** Somebody bent time. */
     static void note(ServerPlayer player, int hours) {
         if (!TvaConfig.nexusEvents || player.isCreative() || player.isSpectator() || state(player) != CALM
-                || Citadel.ending(player) == Citadel.THRONE) {
+                || Citadel.ending(player) == Citadel.THRONE || GodLoki.is(player)) {
             return;
         }
         int before = strain(player);
@@ -131,6 +131,9 @@ public final class NexusEvents {
     }
 
     static void copy(ServerPlayer from, ServerPlayer to) {
+        GodLoki.copy(from, to);
+        Council.copy(from, to);
+        Workshop.copy(from, to);
         for (String key : KEYS) {
             put(to, key, get(from, key));
         }
@@ -139,6 +142,13 @@ public final class NexusEvents {
             put(to, KEY_STATE, CALM);
             put(to, KEY_STRAIN, 0);
         }
+    }
+
+    /** Somebody left the game. */
+    public static void left(UUID who) {
+        clear(who);
+        Council.clear(who);
+        GodLoki.clear(who);
     }
 
     public static void clear(UUID who) {
@@ -167,6 +177,8 @@ public final class NexusEvents {
     // ------------------------------------------------------------------
 
     public static void tick(MinecraftServer server) {
+        Council.tick(server);
+        GodLoki.tick(server);
         for (ServerPlayer player : new ArrayList<>(server.getPlayerList().getPlayers())) {
             if (!player.isAlive() || player.isChangingDimension()) {
                 continue;
@@ -331,6 +343,28 @@ public final class NexusEvents {
         TvaFeedback.chat(player, TvaMessages.tell("nexus.wanted").withStyle(ChatFormatting.RED));
         player.level().playSound(null, player.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE,
                 6.0F, 0.8F);
+    }
+
+    /** Can the one at the desk send somebody after them? */
+    static boolean canChase(ServerPlayer player) {
+        return TvaConfig.nexusEvents && TvaConfig.tvaStaff && player.isAlive() && state(player) == CALM
+                && !player.isCreative() && !player.isSpectator() && Citadel.ending(player) != Citadel.THRONE
+                && !GodLoki.is(player) && !TheVoid.isIn(player) && !TemPadMenu.TVA.equals(player.level().dimension());
+    }
+
+    static void chase(ServerPlayer player) {
+        clear(player.getUUID());
+        redLine(player, TROUBLES.computeIfAbsent(player.getUUID(), k -> new Trouble()));
+    }
+
+    /** Prunes whatever grows because of them. */
+    static boolean soothe(ServerPlayer player) {
+        int state = state(player);
+        if (state == BRANCHING || state == CALM && strain(player) > 0) {
+            calm(player, 0);
+            return true;
+        }
+        return false;
     }
 
     /** They took the Loom. @return false when nobody minds */

@@ -197,7 +197,7 @@ public final class TvaEvents {
             MissMinutes.clear(player2.getUUID());
             com.tvatech.system.TheVoid.clear(player2.getUUID());
             com.tvatech.system.VariantHunts.clear(player2.getUUID());
-            com.tvatech.system.NexusEvents.clear(player2.getUUID());
+            com.tvatech.system.NexusEvents.left(player2.getUUID());
         }
     }
 

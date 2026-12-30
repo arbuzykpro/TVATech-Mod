@@ -257,6 +257,8 @@ public final class VariantHunts {
         if (person.isStaff()) {
             if (person.role() == TvaPerson.MOBIUS) {
                 openDesk(agent);
+            } else if (person.role() == TvaPerson.OB) {
+                Workshop.open(agent);
             } else if (person.role() != TvaPerson.JUDGE || !askAgain(agent) && !NexusEvents.askAgain(agent)) {
                 TvaStaff.talk(agent, person);
                 Career.did(agent, Career.TALKS);
@@ -318,7 +320,10 @@ public final class VariantHunts {
         send(player, 0, offers);
     }
 
-    /** One page of the case file screen: 0 the desk, 1 the verdict, 2 your own trial, 3 the badge, 4 the Citadel. */
+    /**
+     * One page of the case file screen: 0 the desk, 1 the verdict, 2 your own trial, 3 the badge, 4 the Citadel,
+     * 5 the desk at the end of time, 6 the workshop, 7 the guide.
+     */
     static void send(ServerPlayer player, int page, int... more) {
         StringBuilder out = new StringBuilder();
         out.append(page).append(',').append(get(player, KEY_MERITS)).append(',').append(get(player, KEY_CLOSED))
@@ -336,6 +341,14 @@ public final class VariantHunts {
             Citadel.choose(player, number);
             return;
         }
+        if ("timeline".equals(what)) {
+            Council.order(player, number);
+            return;
+        }
+        if ("guide".equals(what)) {
+            Guide.open(player);
+            return;
+        }
         if (!TvaConfig.tvaStaff) {
             return;
         }
@@ -345,6 +358,9 @@ public final class VariantHunts {
         }
         if ("plead".equals(what)) {
             NexusEvents.plead(player, number);
+            return;
+        }
+        if (Workshop.act(player, what, number)) {
             return;
         }
         if (closed(player) > 0 && Career.act(player, what, number)) {
@@ -866,7 +882,7 @@ public final class VariantHunts {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             return false;
         }
-        if (person.role() == TvaPerson.REMAINS && !Citadel.mayHurt(player)) {
+        if (person.role() == TvaPerson.REMAINS && !Council.has(person) && !Citadel.mayHurt(player)) {
             return false;
         }
         if (person.isIllusion()) {
@@ -878,6 +894,9 @@ public final class VariantHunts {
 
     /** Down, not dead. There is a short while to put a collar on. */
     public static void wornDown(TvaPerson person) {
+        if (Council.beaten(person)) {
+            return;
+        }
         if (person.role() == TvaPerson.REMAINS) {
             Citadel.beaten(person);
             return;

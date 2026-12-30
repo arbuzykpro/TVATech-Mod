@@ -693,6 +693,20 @@ const C = {
 };
 GLYPH.N = '111101101101101';
 
+armor.horned_layer_1 = () => sheet(2, ({ a, k, head }) => {
+  // A band of gold with a green stone; the horns run up the front and over the top.
+  for (const s of ['front', 'back', 'left', 'right']) {
+    const x = head[s][0] * k, y = head[s][1] * k;
+    a.fill(rect(x, y + 3, 16, 4), R.brass[3]).fill(rect(x, y + 3, 16, 1), R.brass[5]).fill(rect(x, y + 6, 16, 1), R.brass[1]);
+  }
+  const x = head.front[0] * k, y = head.front[1] * k, tx = head.top[0] * k, ty = head.top[1] * k;
+  a.fill(rect(x + 7, y + 6, 2, 4), R.brass[4]).fill(rect(x + 7, y + 4, 2, 2), '#2fdc83');
+  for (const dx of [2, 11]) {
+    a.fill(rect(x + dx, y, 3, 4), R.brass[4]).fill(rect(x + dx + 1, y, 1, 4), R.brass[5]);
+    a.fill(rect(tx + dx, ty, 3, 16), R.brass[4]).fill(rect(tx + dx + 1, ty, 1, 16), R.brass[5]);
+  }
+});
+armor.horned_layer_2 = () => sheet(2, () => {});
 armor.minuteman_layer_1 = () => sheet(2, ({ a, k, head, body, arm, leg, cloth }) => {
   const at2 = ([x, y], dx, dy) => [x * k + dx, y * k + dy];
   cloth(head, C.tactical, 0, 7, 0.55, 0.08);
@@ -790,6 +804,20 @@ item.minuteman_helmet = () => {
   a.fill(rrect(8, 15, 16, 14, 2), '#050506').each((x, y) => { if (y > 26 && x > 9 && x < 22) a.get(x, y)[3] = 0; });
   a.solid(rect(14, 3, 4, 10), R.orange, { bevel: 1, base: 0.6 }).solid(rrect(5, 12, 22, 3, 1), R.brass, { bevel: 1, base: 0.6 });
   a.solid(disc(5.5, 20, 2.6), R.orange, { bevel: 1, base: 0.6 }).solid(disc(26.5, 20, 2.6), R.orange, { bevel: 1, base: 0.5 });
+  return a.outline();
+};
+item.horned_crown = () => {
+  const a = new Art();
+  for (const s of [-1, 1]) {
+    // Two long horns: out from the brow, then straight up and a little back in.
+    for (let i = 0; i < 40; i++) {
+      const u = i / 39, r = 2.6 * (1 - u) + 0.7;
+      a.solid(disc(16 + s * (5 + 8.5 * Math.sin(u * 2.3)), 20 - 18 * u, r), R.brass, { bevel: 1, base: 0.55 + 0.2 * u });
+    }
+  }
+  a.solid(rrect(5, 19, 22, 7, 2), R.brass, { bevel: 2, base: 0.7 });
+  a.solid(or(rect(14, 17, 4, 12), disc(16, 28, 2)), R.brass, { bevel: 1, base: 0.85 });
+  a.solid(disc(16, 22, 2), ['#05301c', '#0b5a34', '#149455', '#2fdc83', '#8dffc4', '#e0fff0'], { bevel: 1, base: 0.6 });
   return a.outline();
 };
 item.minuteman_chestplate = jacket(C.tactical, a => {
@@ -1043,6 +1071,7 @@ item.endless_battery = [16, 2, t => {
   return a.outline('#12061c');
 }];
 entity.person_remains_0 = person({ seed: 17, skin: '#7a4d33', hair: '#120e0d', style: 'short', shirt: '#3b1d5c', collar: '#d8a838', jacket: '#4a2478', robe: '#35185a', trousers: '#241235', shoes: '#120a1a', trim: '#d8a838', belt: '#d8a838', eyes: '#5a3a24' });
+entity.person_ob_0 = person({ seed: 23, skin: '#e2b48c', hair: '#2a1c14', style: 'short', shirt: '#d8c9a4', tie: '#8a3d1c', collar: '#f0e4c4', jacket: '#8a5a2c', trousers: '#5a4128', shoes: '#1d120b', belt: '#c8641e', eyes: '#3a2a1e' });
 
 // ---------------------------------------------------------------- PNG writer
 const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });

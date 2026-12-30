@@ -22,6 +22,10 @@ public final class LoomGeometry {
 
     public static void draw(VertexConsumer buffer, PoseStack.Pose pose, float age, float load, float camX, float camY,
                             float camZ) {
+        if (load >= 20.0F) {
+            tree(buffer, pose, age, camX, camY, camZ);
+            return;
+        }
         if (load >= 10.0F) {
             // The one in the TVA is five times the size.
             pose.pose().scale(BIG);
@@ -48,6 +52,63 @@ public final class LoomGeometry {
         ball(buffer, pose, ox, oy, oz, pulse * 1.7F, age * 0.05F, mix(0x5038E0C8, 0x70FF5020, strain));
         ball(buffer, pose, ox, oy, oz, pulse * 1.25F, -age * 0.07F, mix(0x905CF5DC, 0xA0FF8040, strain));
         ball(buffer, pose, ox, oy, oz, pulse * 0.8F, age * 0.1F, mix(0xFFEFFFFA, 0xFFFFF0D0, strain));
+    }
+
+    /** Every timeline there is, held together by one person: a tree that glows. */
+    private static void tree(VertexConsumer buffer, PoseStack.Pose pose, float age, float camX, float camY, float camZ) {
+        float[] cam = {camX, camY, camZ};
+        for (int i = 0; i < 16; i++) {
+            float around = i * 6.2831855F / 16.0F;
+            int color = i % 4 == 0 ? 0xFFFFE08A : i % 2 == 0 ? 0xFF7DFFB0 : 0xFF2FDC83;
+            float[] end = strand(buffer, pose, cam, new float[] {cos(around) * 3.4F, -2.0F, sin(around) * 3.4F},
+                    around, 1.1F, 11.5F, 0.0F, 0.13F, color, age, i, 12);
+            for (int j = 0; j < 3; j++) {
+                float turn = around + (j - 1) * 0.55F + 0.3F * hash(i, j);
+                float[] tip = strand(buffer, pose, cam, end, turn, 4.0F + 3.0F * hash(i, j + 5), 16.0F + 3.0F * hash(i, j + 9),
+                        1.0F, 0.085F, color, age, i * 7 + j, 9);
+                for (int k = 0; k < 3; k++) {
+                    float lean = turn + (k - 1) * 0.6F;
+                    strand(buffer, pose, cam, tip, lean, 9.0F + 6.5F * hash(i * 3 + j, k), 15.0F + 8.0F * hash(i + j, k + 3),
+                            1.0F, 0.05F, mix(color, 0xFFF4FFE0, 0.35F), age, i * 31 + j * 5 + k, 7);
+                }
+            }
+        }
+    }
+
+    /** One root, trunk or branch, from a point to a spot around the middle. @return where it ended */
+    private static float[] strand(VertexConsumer buffer, PoseStack.Pose pose, float[] cam, float[] from, float around,
+                                  float out, float up, float arc, float thick, int color, float age, int seed, int steps) {
+        float[] a = from.clone();
+        float[] to = {cos(around + 0.9F * (1.0F - arc)) * out, up, sin(around + 0.9F * (1.0F - arc)) * out};
+        for (int s = 1; s <= steps; s++) {
+            float t = s / (float) steps;
+            // Roots pull in fast and climb; branches climb first, then spread.
+            float side = arc > 0.5F ? t * t * 0.7F + t * 0.3F : 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
+            float sway = 0.12F * sin(t * 6.0F + age * 0.04F + seed) * (arc > 0.5F ? t : t * (1.0F - t) * 3.0F);
+            float[] b = {from[0] + (to[0] - from[0]) * side + sway, from[1] + (to[1] - from[1]) * t,
+                    from[2] + (to[2] - from[2]) * side - sway};
+            float tx = b[0] - a[0];
+            float ty = b[1] - a[1];
+            float tz = b[2] - a[2];
+            float ex = cam[0] - a[0];
+            float ey = cam[1] - a[1];
+            float ez = cam[2] - a[2];
+            float nx = ty * ez - tz * ey;
+            float ny = tz * ex - tx * ez;
+            float nz = tx * ey - ty * ex;
+            float n = thick / Math.max(1.0e-4F, (float) Math.sqrt(nx * nx + ny * ny + nz * nz));
+            float pulse = 0.72F + 0.28F * sin(age * 0.09F - s * 0.8F + seed);
+            for (int layer = 0; layer < 2; layer++) {
+                float w = layer == 0 ? n * 3.0F : n;
+                int c = layer == 0 ? shade(color, pulse) & 0xFFFFFF | 0x38000000 : shade(color, 0.6F + 0.5F * pulse);
+                Ink.vertex(buffer, pose, a[0] - nx * w, a[1] - ny * w, a[2] - nz * w, 0.5F, 0.5F, c);
+                Ink.vertex(buffer, pose, a[0] + nx * w, a[1] + ny * w, a[2] + nz * w, 0.5F, 0.5F, c);
+                Ink.vertex(buffer, pose, b[0] + nx * w, b[1] + ny * w, b[2] + nz * w, 0.5F, 0.5F, c);
+                Ink.vertex(buffer, pose, b[0] - nx * w, b[1] - ny * w, b[2] - nz * w, 0.5F, 0.5F, c);
+            }
+            a = b;
+        }
+        return a;
     }
 
     /** A flat hoop with an edge, so it has a body from every side. */
