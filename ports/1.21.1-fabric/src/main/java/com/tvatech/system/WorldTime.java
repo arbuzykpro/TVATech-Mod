@@ -68,13 +68,15 @@ public final class WorldTime {
     }
 
     public static void setTime(ServerLevel level, long day, int hour) {
+        Timeline.beforeTravel(level);
         long safeDay = Math.max(0, day);
         int safeHour = Math.floorMod(hour, 24);
 
         long ticks = safeDay * TICKS_PER_DAY + hourToTick(safeHour);
         long before = level.getDayTime();
-        level.setDayTime(ticks);
+        level.getServer().overworld().setDayTime(ticks);
         advanceGameTime(level, ticks - before);
+        Timeline.sync(level.getServer());
     }
 
     /** Shifts the clock by whole days, keeping the time of day. */
@@ -87,8 +89,10 @@ public final class WorldTime {
         if (hours == 0) {
             return;
         }
-        level.setDayTime(level.getDayTime() + hours * 1000L);
+        Timeline.beforeTravel(level);
+        level.getServer().overworld().setDayTime(level.getDayTime() + hours * 1000L);
         advanceGameTime(level, hours * 1000L);
+        Timeline.sync(level.getServer());
     }
 
     /**
@@ -101,7 +105,7 @@ public final class WorldTime {
         if (extraTicks <= 0) {
             return;
         }
-        level.setDayTime(level.getDayTime() + extraTicks);
+        level.getServer().overworld().setDayTime(level.getDayTime() + extraTicks);
         advanceGameTime(level, extraTicks);
     }
 

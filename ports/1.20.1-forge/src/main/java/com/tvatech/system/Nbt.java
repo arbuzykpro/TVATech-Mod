@@ -26,6 +26,29 @@ final class Nbt {
     private Nbt() {}
 
     /** A whole inventory (chest, barrel, shulker, ...) as one string. */
+    /** Everything a block holds: items, progress, text and so on. */
+    static String saveBlock(net.minecraft.server.level.ServerLevel level,
+                            net.minecraft.world.level.block.entity.BlockEntity block) {
+        return encode(block.saveWithFullMetadata());
+    }
+
+    /** Puts it back. False when it was filed for another kind of block. */
+    static boolean loadBlock(net.minecraft.server.level.ServerLevel level,
+                             net.minecraft.world.level.block.entity.BlockEntity block, String blob) {
+        CompoundTag tag = decode(blob);
+        if (tag == null || !String.valueOf(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE
+                .getKey(block.getType())).equals(tag.getString("id"))) {
+            return false;
+        }
+        block.load(tag);
+        return true;
+    }
+
+    static boolean isItemList(String blob) {
+        CompoundTag tag = decode(blob);
+        return tag != null && !tag.contains("id");
+    }
+
     static String saveItems(NonNullList<ItemStack> items) {
         CompoundTag tag = new CompoundTag();
         ContainerHelper.saveAllItems(tag, items);

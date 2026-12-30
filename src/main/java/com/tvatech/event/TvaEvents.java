@@ -85,29 +85,9 @@ public final class TvaEvents {
             com.tvatech.system.MissMinutes.tick(event.server());
             // Chunks that finished loading since the last tick get the version
             // of themselves that belongs to the current day.
-            Timeline.drainPendingChunks(event.server().overworld());
+            Timeline.tick(event.server());
         });
 
-        // Catch-up sweep for block changes no event reported, and a one-off
-        // resync at startup so the world matches the clock after a restart.
-        TickEvent.ServerTickEvent.Post.BUS.addListener(event -> {
-            if (!TvaConfig.timelineBlocks || TvaConfig.timelineSweepTicks <= 0) {
-                return;
-            }
-            var server = event.server();
-            if (server.getTickCount() == 40) {
-                for (ServerLevel level : server.getAllLevels()) {
-                    long hour = com.tvatech.system.WorldTime.hourIndex(level);
-                    com.tvatech.system.Timeline.switchTo(level, hour);
-                    TimelineItems.switchTo(level, hour);
-                }
-                return;
-            }
-            if (server.getTickCount() % TvaConfig.timelineSweepTicks == 0) {
-                com.tvatech.system.Timeline.sweep(server.overworld());
-                TimelineItems.sweep(server.overworld());
-            }
-        });
 
         // A jump in flight must never outlive the player who started it.
         PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(event -> {
@@ -147,10 +127,6 @@ public final class TvaEvents {
         // The world remembers what it looked like on every day.
         //
         // IMPORTANT: these are registered as Consumers, never as Predicates.
-        // EntityPlaceEvent has no Result, so its cancellation is decided purely
-        // by what a Predicate listener returns - and returning true vetoes the
-        // placement. A Consumer returns void and therefore cannot cancel
-        // anything, which makes it impossible for this mod to block building.
         BlockEvent.BreakEvent.BUS.addListener(
                 (java.util.function.Consumer<BlockEvent.BreakEvent>) event -> {
                     // A time door is held together by the TemPad. It is not
@@ -161,24 +137,6 @@ public final class TvaEvents {
                                 net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT,
                                 net.minecraft.sounds.SoundSource.BLOCKS, 0.4F, 2.0F);
                         return;
-                    }
-                    if (event.getLevel() instanceof ServerLevel serverLevel) {
-                        Timeline.stashBreak(event.getPos(), event.getState());
-                    }
-                });
-        BlockEvent.EntityPlaceEvent.BUS.addListener(
-                (java.util.function.Consumer<BlockEvent.EntityPlaceEvent>) event -> {
-                    if (event.getLevel() instanceof ServerLevel serverLevel) {
-                        Timeline.stashPlace(event.getPos(),
-                                event.getBlockSnapshot().getReplacedBlock());
-                    }
-                });
-        // Fires once the block has really changed, which is where records are
-        // written.
-        BlockEvent.NeighborNotifyEvent.BUS.addListener(
-                (java.util.function.Consumer<BlockEvent.NeighborNotifyEvent>) event -> {
-                    if (event.getLevel() instanceof ServerLevel serverLevel) {
-                        Timeline.commit(serverLevel, event.getPos());
                     }
                 });
         ChunkEvent.Load.BUS.addListener(event -> {

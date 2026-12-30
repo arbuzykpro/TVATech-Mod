@@ -1,5 +1,15 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+6.0.3 (all active versions)
+- Time travel really changes the world now. Go back to a day before you built something and it is not there yet; come back and it is. In six of the seven versions only the clock moved before.
+- Every block counts: placed, mined, blown up, pushed by pistons or grown, as long as a player is nearby.
+- Chests, furnaces, signs and every other block that holds something go back to what was inside them at that time.
+- It works in the Nether and the End too, and the date you dial works for marks there.
+- The history starts when you install this version. Things you built before it stay where they are, on every day.
+- The small time shift after a trip without a date, and time slips, only go forward now, so they never take away what you just built.
+- Setting the time with a command is not time travel and does not change any blocks.
+- The history survives adding and removing other mods.
+
 6.0.2 (all active versions)
 - Nexus events look like the real thing now: the branch is a bundle of glowing strands that wind around each other, new timelines peel away from it and split into fine tips, light runs up it, sparks drift off, and the ground cracks at its root.
 - The branch is much bigger: about 180 blocks tall when it reaches the red line, instead of 74.

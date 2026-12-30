@@ -281,7 +281,8 @@ public final class TimeGlitch {
 
         // Instant displacement in space, then in the shared world clock.
         TimeTravel.travel(player, level, destination);
-        WorldTime.shiftHours(level, hours);
+        // Only forward: a slip must not take away what was just built.
+        WorldTime.shiftHours(level, Math.abs(hours));
 
         int variant = 100 + RANDOM.nextInt(900);
         TimeTravel.setVariant(player, variant);

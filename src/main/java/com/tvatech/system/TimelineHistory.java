@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -88,6 +87,25 @@ public final class TimelineHistory extends SavedData {
             before[at] = from;
             after[at] = to;
             size++;
+            if (size > 72) {
+                thin();
+            }
+        }
+
+        /** Keeps every hour of the last days, and only the last one of each older day. */
+        private void thin() {
+            long lastDay = Math.floorDiv(hours[size - 1], 24L);
+            int kept = 1;
+            for (int i = 1; i < size; i++) {
+                long day = Math.floorDiv(hours[i], 24L);
+                if (lastDay - day >= 2 && i + 1 < size && Math.floorDiv(hours[i + 1], 24L) == day) {
+                    continue;
+                }
+                hours[kept] = hours[i];
+                before[kept] = before[i];
+                after[kept++] = after[i];
+            }
+            size = kept;
         }
 
         private void grow() {
@@ -118,7 +136,10 @@ public final class TimelineHistory extends SavedData {
 
     private final Map<Long, Changes> changes = new HashMap<>();
     /** Positions grouped by chunk, so loading a chunk only walks its own blocks. */
-    private final Map<ChunkPos, List<Long>> byChunk = new HashMap<>();
+    private final Map<Long, List<Long>> byChunk = new HashMap<>();
+    /** Chunks whose saved blocks belong to another hour. */
+    private final java.util.Set<Long> stale = new java.util.HashSet<>();
+    private long newest = Long.MIN_VALUE;
     /** Guards against a runaway world eating all memory. */
     private boolean full;
 
@@ -127,7 +148,7 @@ public final class TimelineHistory extends SavedData {
     }
 
     private void index(BlockPos pos) {
-        byChunk.computeIfAbsent(ChunkPos.containing(pos), key -> new ArrayList<>()).add(pos.asLong());
+        byChunk.computeIfAbsent(Timeline.key(pos), key -> new ArrayList<>()).add(pos.asLong());
     }
 
     public boolean isFull() {
@@ -150,6 +171,7 @@ public final class TimelineHistory extends SavedData {
             index(BlockPos.of(posKey));
         }
         entry.add(hour, fromState, toState);
+        newest = Math.max(newest, hour);
         setDirty();
     }
 
@@ -167,48 +189,57 @@ public final class TimelineHistory extends SavedData {
     // Applying the timeline to the world
     // ------------------------------------------------------------------
 
-    /**
-     * Rebuilds the world as it was on {@code hour}.
-     *
-     * <p>Chunks that are not loaded are left alone; {@link #applyChunk} puts
-     * them right when they come back in.</p>
-     *
-     * @return how many blocks actually changed
-     */
-    public int applyTo(ServerLevel level, long hour) {
-        int changed = 0;
-        for (Map.Entry<Long, Changes> entry : changes.entrySet()) {
-            BlockPos pos = BlockPos.of(entry.getKey());
-            if (!level.isLoaded(pos)) {
-                continue;
-            }
-            if (applyOne(level, pos, entry.getValue().resolve(hour))) {
-                changed++;
-            }
-        }
-        return changed;
+    /** The newest hour anything is filed under. */
+    long newest() {
+        return newest;
     }
 
-    /** Same as {@link #applyTo} but limited to one chunk. */
-    public int applyChunk(ServerLevel level, ChunkPos chunkPos, long hour) {
-        List<Long> positions = byChunk.get(chunkPos);
-        if (positions == null || positions.isEmpty()) {
-            return 0;
+    /** Moves every record, for when the clock was set back without time travel. */
+    void shift(long hours) {
+        for (Changes entry : changes.values()) {
+            for (int i = 0; i < entry.size; i++) {
+                entry.hours[i] += hours;
+            }
         }
-        if (!level.getChunkSource().hasChunk(chunkPos.x(), chunkPos.z())) {
-            return 0;
+        newest = newest == Long.MIN_VALUE ? newest : newest + hours;
+        setDirty();
+    }
+
+    void markStale(java.util.Collection<Long> more) {
+        stale.addAll(byChunk.keySet());
+        stale.addAll(more);
+        setDirty();
+    }
+
+    List<Long> stale() {
+        return new ArrayList<>(stale);
+    }
+
+    boolean isStale(long chunk) {
+        return stale.contains(chunk);
+    }
+
+    void settled(long chunk) {
+        stale.remove(chunk);
+        setDirty();
+    }
+
+    /** Files the known blocks of a chunk that changed while nobody watched. */
+    void adopt(ServerLevel level, long chunk, long hour) {
+        for (Long key : byChunk.getOrDefault(chunk, List.of())) {
+            BlockState live = level.getBlockState(BlockPos.of(key));
+            int known = changes.get(key).resolve(hour);
+            if (known >= 0 && known != Block.getId(live) && !Timeline.isDoor(live)) {
+                record(key, hour, known, Block.getId(live));
+            }
         }
+    }
+
+    /** Rebuilds one loaded chunk as it was at {@code hour}. */
+    int applyChunk(ServerLevel level, long chunk, long hour) {
         int changed = 0;
-        for (Long key : positions) {
-            Changes entry = changes.get(key);
-            if (entry == null) {
-                continue;
-            }
-            BlockPos pos = BlockPos.of(key);
-            if (!level.isLoaded(pos)) {
-                continue;
-            }
-            if (applyOne(level, pos, entry.resolve(hour))) {
+        for (Long key : byChunk.getOrDefault(chunk, List.of())) {
+            if (applyOne(level, BlockPos.of(key), changes.get(key).resolve(hour))) {
                 changed++;
             }
         }
@@ -221,35 +252,19 @@ public final class TimelineHistory extends SavedData {
         }
         BlockState wanted = Block.stateById(stateId);
         BlockState live = level.getBlockState(pos);
-        if (live == wanted) {
+        if (live == wanted || Timeline.isDoor(live)) {
             return false;
         }
-        // Flags 3: tell the client and run neighbour updates, so chests,
-        // pistons and redstone all react to the rebuilt world.
-        level.setBlock(pos, wanted, Block.UPDATE_ALL, 0);
+        if (live.getBlock() != wanted.getBlock()) {
+            // Gone before the block is, so it cannot spill what it holds.
+            level.removeBlockEntity(pos);
+        }
+        // Every changed neighbour has its own record, so nothing may react or
+        // drop while the world is only half rebuilt.
+        level.setBlock(pos, wanted, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS, 0);
         return true;
     }
 
-    /**
-     * Catches world changes that no place/break event reported - fire spread,
-     * decay, pistons, fluids, other mods.
-     */
-    public int sweep(ServerLevel level, long hour) {
-        int recorded = 0;
-        for (Map.Entry<Long, Changes> entry : changes.entrySet()) {
-            BlockPos pos = BlockPos.of(entry.getKey());
-            if (!level.isLoaded(pos)) {
-                continue;
-            }
-            int expected = entry.getValue().resolve(hour);
-            int live = Block.getId(level.getBlockState(pos));
-            if (expected != live) {
-                record(entry.getKey(), hour, expected, live);
-                recorded++;
-            }
-        }
-        return recorded;
-    }
 
     /** Test helper: how many positions are tracked inside a radius of a point. */
     public int trackedNear(BlockPos centre, int radius) {
@@ -272,10 +287,18 @@ public final class TimelineHistory extends SavedData {
     // ------------------------------------------------------------------
 
     /**
-     * Compact JSON: one line per tracked block, for example
-     * {@code "128,71,-256": [[3,0,81],[7,81,0]]}.
+     * Compact JSON. {@code p} names the block states, because their numbers
+     * change whenever a mod is added. {@code c} has one line per block: x, y, z
+     * and the records, as hour, state before, state after.
      */
     public String toJson() {
+        com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+        JsonArray names = new JsonArray();
+        Map<Integer, Integer> known = new HashMap<>();
+        java.util.function.IntUnaryOperator name = id -> known.computeIfAbsent(id, key -> {
+            names.add(net.minecraft.commands.arguments.blocks.BlockStateParser.serialize(Block.stateById(key)));
+            return names.size() - 1;
+        });
         JsonArray list = new JsonArray();
         List<Map.Entry<Long, Changes>> entries = new ArrayList<>(changes.entrySet());
         for (Map.Entry<Long, Changes> entry : entries) {
@@ -289,14 +312,19 @@ public final class TimelineHistory extends SavedData {
             for (int i = 0; i < value.size; i++) {
                 JsonArray record = new JsonArray();
                 record.add(value.hours[i]);
-                record.add(value.before[i]);
-                record.add(value.after[i]);
+                record.add(name.applyAsInt(value.before[i]));
+                record.add(name.applyAsInt(value.after[i]));
                 records.add(record);
             }
             line.add(records);
             list.add(line);
         }
-        return list.toString();
+        root.add("p", names);
+        root.add("c", list);
+        JsonArray waiting = new JsonArray();
+        stale.forEach(waiting::add);
+        root.add("s", waiting);
+        return root.toString();
     }
 
     public static TimelineHistory fromJson(String json) {
@@ -306,10 +334,21 @@ public final class TimelineHistory extends SavedData {
         }
         try {
             JsonElement root = JsonParser.parseString(json);
-            if (!root.isJsonArray()) {
-                return history;
+            // Before 6.0.3 this was a bare list with state numbers in it.
+            List<Integer> names = new ArrayList<>();
+            JsonArray lines;
+            if (root.isJsonArray()) {
+                lines = root.getAsJsonArray();
+            } else {
+                for (JsonElement element : root.getAsJsonObject().getAsJsonArray("p")) {
+                    names.add(stateId(element.getAsString()));
+                }
+                lines = root.getAsJsonObject().getAsJsonArray("c");
+                for (JsonElement element : root.getAsJsonObject().getAsJsonArray("s")) {
+                    history.stale.add(element.getAsLong());
+                }
             }
-            for (JsonElement lineElement : root.getAsJsonArray()) {
+            for (JsonElement lineElement : lines) {
                 JsonArray line = lineElement.getAsJsonArray();
                 if (line.size() < 4) {
                     continue;
@@ -322,8 +361,11 @@ public final class TimelineHistory extends SavedData {
                     if (record.size() < 3) {
                         continue;
                     }
-                    entry.add(record.get(0).getAsLong(), record.get(1).getAsInt(),
-                            record.get(2).getAsInt());
+                    int from = record.get(1).getAsInt();
+                    int to = record.get(2).getAsInt();
+                    entry.add(record.get(0).getAsLong(), root.isJsonArray() ? from : names.get(from),
+                            root.isJsonArray() ? to : names.get(to));
+                    history.newest = Math.max(history.newest, record.get(0).getAsLong());
                 }
                 if (entry.size > 0) {
                     history.changes.put(pos.asLong(), entry);
@@ -335,6 +377,16 @@ public final class TimelineHistory extends SavedData {
             com.tvatech.TVATech.LOG.warn("TVA: could not read the block timeline, starting empty", e);
         }
         return history;
+    }
+
+    /** The number of a named block state, or -1 when its mod is gone. */
+    private static int stateId(String name) {
+        try {
+            return Block.getId(net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK, name, false).blockState());
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException unknown) {
+            return -1;
+        }
     }
 
     /** Heightmap helper kept for callers that want the surface of a column. */

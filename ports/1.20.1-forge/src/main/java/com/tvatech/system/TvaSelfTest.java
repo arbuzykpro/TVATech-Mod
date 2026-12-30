@@ -1262,6 +1262,7 @@ private static void checkFieldManual() {
         report("day 3 shows the build that day 7 destroyed", backOnDay3);
         report("day 7 shows the later edit again", forwardToDay7);
         report("a day before everything reverts the block", beforeEverything);
+        insidesFollowTheClock(level, spot.above(4));
         report("days between records show the earlier state", midpoint);
 
         // The save has to survive a restart, so the on-disk form must carry
@@ -1592,8 +1593,8 @@ private static void checkFieldManual() {
         chests.recordContainerRaw(chest.asLong(), 50, "full", chest);
         chests.recordItem("item", 50, true, "stack", "1,2,3");
         TimelineObjects again = TimelineObjects.fromJson(chests.toJson());
-        report("a chest nobody had opened yet is left alone after a restart",
-                again.containerContents(chest.asLong(), 10) == null
+        report("a chest keeps its first known insides after a restart",
+                "full".equals(again.containerContents(chest.asLong(), 10))
                         && "full".equals(again.containerContents(chest.asLong(), 60)));
         report("a dropped item is not there before it was dropped",
                 !again.itemAlive("item", 10) && again.itemAlive("item", 60) && !chests.itemAlive("item", 10));
@@ -1602,5 +1603,73 @@ private static void checkFieldManual() {
 
     private static void report(String name, boolean ok) {
         LOGGER.info("  [{}] {}", ok ? "PASS" : "FAIL", name);
+    }
+
+    /** A chest, a furnace and a plain block, changed in the live world like a player would. */
+    private static void insidesFollowTheClock(ServerLevel level, BlockPos chestPos) {
+        BlockPos furnacePos = chestPos.above();
+        BlockPos housePos = furnacePos.above();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        WorldTime.setTime(level, 20, 7);
+        Timeline.watch(level, chestPos);
+        for (BlockPos pos : java.util.List.of(chestPos, furnacePos, housePos)) {
+            level.setBlock(pos, air, 3);
+        }
+        WorldTime.setTime(level, 20, 8);
+        Timeline.watch(level, chestPos);
+        level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(furnacePos, net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState(), 3);
+        put(level, chestPos, 5, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
+        put(level, furnacePos, 1, new ItemStack(net.minecraft.world.item.Items.COAL, 9));
+
+        WorldTime.setTime(level, 22, 8);
+        Timeline.watch(level, chestPos);
+        put(level, chestPos, 5, ItemStack.EMPTY);
+        put(level, furnacePos, 1, new ItemStack(net.minecraft.world.item.Items.COAL, 2));
+        level.setBlock(housePos, net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState(), 3);
+
+        WorldTime.setTime(level, 20, 9);
+        report("chests go back in time", count(level, chestPos, 5) == 7);
+        report("furnaces go back in time", count(level, furnacePos, 1) == 9);
+        report("a later house is not there yet", level.getBlockState(housePos).isAir());
+
+        WorldTime.setTime(level, 19, 8);
+        report("a day before the chest there is no chest", level.getBlockState(chestPos).isAir());
+        var spilled = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(chestPos).inflate(3.0),
+                item -> item.getItem().is(net.minecraft.world.item.Items.DIAMOND)
+                        || item.getItem().is(net.minecraft.world.item.Items.COAL));
+        report("a chest that vanishes spills nothing", spilled.isEmpty());
+
+        WorldTime.setTime(level, 22, 9);
+        report("the present comes back", count(level, chestPos, 5) == 0 && count(level, furnacePos, 1) == 2
+                && level.getBlockState(housePos).is(net.minecraft.world.level.block.Blocks.BRICKS));
+
+        TimelineHistory again = TimelineHistory.fromJson(Timeline.history(level).toJson());
+        report("the history survives a restart", again.resolve(housePos.asLong(), WorldTime.hourIndex(20, 9))
+                == Timeline.history(level).resolve(housePos.asLong(), WorldTime.hourIndex(20, 9))
+                && again.isTracked(housePos.asLong()));
+
+        level.getServer().getCommands().performPrefixedCommand(
+                level.getServer().createCommandSourceStack().withSuppressedOutput(), "time set 1000");
+        Timeline.sync(level.getServer());
+        report("a time command takes nothing away",
+                level.getBlockState(housePos).is(net.minecraft.world.level.block.Blocks.BRICKS));
+
+        Timeline.watch(level, chestPos);
+        for (BlockPos pos : java.util.List.of(housePos, furnacePos, chestPos)) {
+            level.removeBlockEntity(pos);
+            level.setBlock(pos, air, 3);
+        }
+        Timeline.sweep(level);
+    }
+
+    private static void put(ServerLevel level, BlockPos pos, int slot, ItemStack stack) {
+        ((net.minecraft.world.Container) level.getBlockEntity(pos)).setItem(slot, stack);
+    }
+
+    private static int count(ServerLevel level, BlockPos pos, int slot) {
+        return level.getBlockEntity(pos) instanceof net.minecraft.world.Container container
+                ? container.getItem(slot).getCount() : -1;
     }
 }

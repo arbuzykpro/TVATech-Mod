@@ -14,7 +14,7 @@ public final class TimelineTestHelper {
 
     /**
      * Places {@code after} at {@code pos} while the clock says {@code hour},
-     * going through the same stash/commit pair a player's placement would.
+     * going through the same comparison the running game does.
      *
      * @param hour an hour index, as {@link WorldTime#hourIndex(long, int)} makes them
      */
@@ -22,9 +22,9 @@ public final class TimelineTestHelper {
                               net.minecraft.world.level.block.state.BlockState before,
                               net.minecraft.world.level.block.state.BlockState after, long hour) {
         WorldTime.setTime(level, Math.floorDiv(hour, 24), (int) Math.floorMod(hour, 24));
-        Timeline.stashPlace(pos, before);
+        Timeline.watch(level, pos);
         level.setBlock(pos, after, net.minecraft.world.level.block.Block.UPDATE_ALL, 0);
-        Timeline.commit(level, pos);
+        Timeline.sweep(level);
     }
 
     /** Convenience: solid stone at the position, whatever it was before. */

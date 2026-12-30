@@ -344,14 +344,9 @@ public final class TimeTravel {
         if (!clockWasChosen) {
             shiftClock(level);
         } else {
-            // Rebuild the world for the moment we just arrived in, so builds
-            // from that hour are there and later ones are not.
-            long hour = WorldTime.hourIndex(level);
-            int rebuilt = Timeline.switchTo(level, hour);
-            String moved = com.tvatech.system.TimelineItems.switchTo(level, hour);
+            // The world was rebuilt for this moment when the clock moved.
             long[] clock = WorldTime.now(level);
-            log(player, "Landed on " + WorldTime.format(clock[0], (int) clock[1]) + " - "
-                    + rebuilt + " blocks, " + moved + " restored to how they were");
+            log(player, "Landed on " + WorldTime.format(clock[0], (int) clock[1]));
         }
         int variant = bumpVariant(player);
         log(player, "Time jump to " + describe(level, destination) + " - variant #" + variant);
@@ -406,10 +401,8 @@ public final class TimeTravel {
         if (!TvaConfig.shiftWorldTime || TvaConfig.timeShiftHours <= 0) {
             return;
         }
-        int hours = RANDOM.nextInt(TvaConfig.timeShiftHours * 2 + 1) - TvaConfig.timeShiftHours;
-        if (hours == 0) {
-            hours = 1;
-        }
+        // Only forward: going back would take away what was just built.
+        int hours = 1 + RANDOM.nextInt(TvaConfig.timeShiftHours);
         WorldTime.shiftHours(level, hours);
     }
 

@@ -41,7 +41,7 @@ public final class TimelineItems {
         }
         UUID id = item.getUUID();
         LIVE.put(id, item);
-        long hour = WorldTime.hourIndex(level);
+        long hour = Timeline.hour(level);
         objects(level).recordItem(id.toString(), hour, true,
                 Nbt.saveStack(level.registryAccess(), item.getItem()), positionOf(item));
     }
@@ -62,7 +62,7 @@ public final class TimelineItems {
             // Chunk unload: the item is still on its way back in.
             return;
         }
-        objects(level).recordItem(id.toString(), WorldTime.hourIndex(level), false, "", "0");
+        objects(level).recordItem(id.toString(), Timeline.hour(level), false, "", "0");
     }
 
     /** Called when the player opens a storage block: start following it. */
@@ -70,8 +70,8 @@ public final class TimelineItems {
         if (!TvaConfig.timelineBlocks || armed) {
             return;
         }
-        if (level.getBlockEntity(pos) instanceof net.minecraft.world.Container) {
-            objects(level).recordContainer(level, pos, WorldTime.hourIndex(level));
+        if (level.getBlockEntity(pos) != null) {
+            objects(level).recordContainer(level, pos, Timeline.hour(level));
         }
     }
 
@@ -87,11 +87,11 @@ public final class TimelineItems {
         }
         ServerLevel level = player.level();
         TimelineObjects objects = objects(level);
-        long hour = WorldTime.hourIndex(level);
+        long hour = Timeline.hour(level);
         armed = true;
         try {
             for (BlockPos pos : candidatesNear(player)) {
-                if (level.getBlockEntity(pos) instanceof net.minecraft.world.Container) {
+                if (level.getBlockEntity(pos) != null) {
                     objects.recordContainer(level, pos, hour);
                 }
             }
@@ -118,12 +118,18 @@ public final class TimelineItems {
      * The catch-up pass: notices contents that changed while nobody was
      * recording, and items that vanished without an event.
      */
+    /** Files the dropped items, and every known block that holds something. */
     public static void sweep(ServerLevel level) {
+        sweepItems(level);
+        objects(level).sweepContainers(level, Timeline.hour(level));
+    }
+
+    static void sweepItems(ServerLevel level) {
         if (!TvaConfig.timelineBlocks || armed) {
             return;
         }
         TimelineObjects objects = objects(level);
-        long hour = WorldTime.hourIndex(level);
+        long hour = Timeline.hour(level);
         armed = true;
         try {
             for (String uuid : objects.itemUuids()) {
@@ -136,7 +142,6 @@ public final class TimelineItems {
                 objects.recordItem(uuid, hour, true,
                         Nbt.saveStack(level.registryAccess(), live.getItem()), positionOf(live));
             }
-            objects.sweepContainers(level, hour);
         } finally {
             armed = false;
         }
@@ -179,6 +184,15 @@ public final class TimelineItems {
         }
     }
 
+    static void applyDropped(ServerLevel level, long hour) {
+        armed = true;
+        try {
+            applyItems(level, objects(level), hour);
+        } finally {
+            armed = false;
+        }
+    }
+
     private static int applyItems(ServerLevel level, TimelineObjects objects, long hour) {
         int restored = 0;
         for (String uuid : objects.itemUuids()) {
@@ -197,6 +211,10 @@ public final class TimelineItems {
                     continue;
                 }
                 double[] where = parsePosition(state[0]);
+                if (level.getChunkSource().getChunkNow((int) where[0] >> 4, (int) where[2] >> 4) == null) {
+                    // Still lying there, in a chunk nobody has loaded.
+                    continue;
+                }
                 ItemEntity item = new ItemEntity(level, where[0], where[1], where[2], stack);
                 item.setUUID(UUID.fromString(uuid));
                 // It went back to the timeline with the same identity, so give

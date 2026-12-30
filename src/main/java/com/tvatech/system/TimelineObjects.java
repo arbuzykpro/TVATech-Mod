@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -97,9 +96,30 @@ public final class TimelineObjects extends SavedData {
                 this.beforeExtra = beforeExtra;
             }
             size++;
+            if (size > 72) {
+                thin();
+            }
         }
 
         /** Index of the newest record on or before {@code day}, or -1. */
+        /** Keeps every hour of the last days, and only the last one of each older day. */
+        private void thin() {
+            long lastDay = Math.floorDiv(days[size - 1], 24L);
+            int kept = 0;
+            for (int i = 0; i < size; i++) {
+                long day = Math.floorDiv(days[i], 24L);
+                if (lastDay - day >= 2 && i + 1 < size && Math.floorDiv(days[i + 1], 24L) == day) {
+                    continue;
+                }
+                days[kept] = days[i];
+                payloads[kept] = payloads[i];
+                extras[kept++] = extras[i];
+            }
+            java.util.Arrays.fill(payloads, kept, size, null);
+            java.util.Arrays.fill(extras, kept, size, null);
+            size = kept;
+        }
+
         int indexFor(long day) {
             int found = -1;
             for (int i = 0; i < size; i++) {
@@ -125,7 +145,8 @@ public final class TimelineObjects extends SavedData {
 
     private final Map<Long, Records> containers = new HashMap<>();
     private final Map<String, Records> items = new HashMap<>();
-    private final Map<ChunkPos, List<Long>> byChunk = new HashMap<>();
+    private final Map<Long, List<Long>> byChunk = new HashMap<>();
+    private long newest = Long.MIN_VALUE;
 
     // ------------------------------------------------------------------
     // Recording
@@ -133,31 +154,30 @@ public final class TimelineObjects extends SavedData {
 
     /** Files a container's contents for a day, if they changed. */
     public void recordContainer(ServerLevel level, BlockPos pos, long day) {
-        BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (!(blockEntity instanceof Container container)) {
+        BlockEntity block = level.getBlockEntity(pos);
+        if (block == null) {
             return;
         }
-        HolderLookup.Provider registries = level.registryAccess();
-        NonNullList<ItemStack> snapshot = NonNullList.withSize(container.getContainerSize(),
-                ItemStack.EMPTY);
-        for (int slot = 0; slot < container.getContainerSize(); slot++) {
-            snapshot.set(slot, container.getItem(slot).copy());
+        String blob = Nbt.saveBlock(level, block);
+        if (blob.isEmpty()) {
+            return;
         }
-        String blob = Nbt.saveItems(registries, snapshot);
         recordContainerRaw(pos.asLong(), day, blob, pos);
     }
 
     /** Same, but with contents already serialised (used by the sweep). */
     public boolean recordContainerRaw(long posKey, long day, String blob, BlockPos pos) {
         Records records = containers.computeIfAbsent(posKey, key -> {
-            byChunk.computeIfAbsent(ChunkPos.containing(pos), k -> new ArrayList<>()).add(posKey);
+            byChunk.computeIfAbsent(Timeline.key(pos), k -> new ArrayList<>()).add(posKey);
             return new Records();
         });
         String existing = records.payloadFor(day);
         if (blob.equals(existing)) {
             return false;
         }
-        records.add(day, blob, null, existing, null);
+        // The first look is also the best guess for every hour before it.
+        records.add(day, blob, null, records.size == 0 ? blob : existing, null);
+        newest = Math.max(newest, day);
         setDirty();
         return true;
     }
@@ -176,6 +196,7 @@ public final class TimelineObjects extends SavedData {
             return;
         }
         records.add(day, stackBlob, extraValue, existingPayload, existingExtra);
+        newest = Math.max(newest, day);
         setDirty();
     }
 
@@ -196,33 +217,33 @@ public final class TimelineObjects extends SavedData {
         return new String[]{records.extraFor(day), records.payloadFor(day)};
     }
 
-    /**
-     * Re-checks every known container and files its contents if they moved.
-     *
-     * @return how many containers changed
-     */
-    public int sweepContainers(ServerLevel level, long day) {
-        int changed = 0;
-        for (Map.Entry<Long, Records> entry : containers.entrySet()) {
-            BlockPos pos = BlockPos.of(entry.getKey());
-            if (!level.isLoaded(pos)) {
-                continue;
-            }
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (!(blockEntity instanceof Container container)) {
-                continue;
-            }
-            HolderLookup.Provider registries = level.registryAccess();
-            NonNullList<ItemStack> snapshot = NonNullList.withSize(container.getContainerSize(),
-                    ItemStack.EMPTY);
-            for (int slot = 0; slot < container.getContainerSize(); slot++) {
-                snapshot.set(slot, container.getItem(slot).copy());
-            }
-            if (recordContainerRaw(pos.asLong(), day, Nbt.saveItems(registries, snapshot), pos)) {
-                changed++;
+    long newest() {
+        return newest;
+    }
+
+    java.util.Set<Long> chunks() {
+        return byChunk.keySet();
+    }
+
+    void shift(long hours) {
+        for (Map<?, Records> all : List.of(containers, items)) {
+            for (Records records : all.values()) {
+                for (int i = 0; i < records.size; i++) {
+                    records.days[i] += hours;
+                }
             }
         }
-        return changed;
+        newest = newest == Long.MIN_VALUE ? newest : newest + hours;
+        setDirty();
+    }
+
+    /** Files every block entity known here again. */
+    public void sweepContainers(ServerLevel level, long day) {
+        for (Long key : new ArrayList<>(containers.keySet())) {
+            if (level.isLoaded(BlockPos.of(key))) {
+                recordContainer(level, BlockPos.of(key), day);
+            }
+        }
     }
 
     /** Every tracked dropped-item id. */
@@ -250,27 +271,34 @@ public final class TimelineObjects extends SavedData {
     // Applying
     // ------------------------------------------------------------------
 
-    /**
-     * Restores containers for a day.
-     *
-     * @return how many inventories changed
-     */
     public int applyContainers(ServerLevel level, long day) {
         int changed = 0;
-        for (Map.Entry<Long, Records> entry : containers.entrySet()) {
-            BlockPos pos = BlockPos.of(entry.getKey());
-            if (!level.isLoaded(pos) || !level.getChunkSource()
-                    .hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+        for (Long chunk : byChunk.keySet()) {
+            if (level.getChunkSource().getChunkNow((int) (chunk >> 32), chunk.intValue()) != null) {
+                changed += applyChunk(level, chunk, day);
+            }
+        }
+        return changed;
+    }
+
+    /** Fills the chests, furnaces and signs of one loaded chunk as they were. */
+    int applyChunk(ServerLevel level, long chunk, long day) {
+        int changed = 0;
+        for (Long key : byChunk.getOrDefault(chunk, List.of())) {
+            BlockPos pos = BlockPos.of(key);
+            BlockEntity block = level.getBlockEntity(pos);
+            String blob = containers.get(key).payloadFor(day);
+            if (block == null || blob == null || blob.isEmpty() || blob.equals(Nbt.saveBlock(level, block))) {
                 continue;
             }
-            String blob = entry.getValue().payloadFor(day);
-            if (blob == null) {
-                continue;
-            }
-            if (level.getBlockEntity(pos) instanceof Container container) {
-                if (restoreContainer(level, pos, container, blob)) {
-                    changed++;
-                }
+            if (Nbt.loadBlock(level, block, blob)) {
+                block.setChanged();
+                level.sendBlockUpdated(pos, block.getBlockState(), block.getBlockState(), 3);
+                changed++;
+            } else if (Nbt.isItemList(blob) && block instanceof Container container
+                    && restoreContainer(level, pos, container, blob)) {
+                // Filed before 6.0.3, when only the items were kept.
+                changed++;
             }
         }
         return changed;
@@ -375,7 +403,7 @@ public final class TimelineObjects extends SavedData {
                     BlockPos pos = new BlockPos(line.get(0).getAsInt(), line.get(1).getAsInt(),
                             line.get(2).getAsInt());
                     objects.containers.put(pos.asLong(), readRecords(line.get(3).getAsJsonArray(), null, null));
-                    objects.byChunk.computeIfAbsent(ChunkPos.containing(pos),
+                    objects.byChunk.computeIfAbsent(Timeline.key(pos),
                             key -> new ArrayList<>()).add(pos.asLong());
                 }
             }
@@ -383,6 +411,13 @@ public final class TimelineObjects extends SavedData {
                 for (JsonElement lineElement : root.getAsJsonArray("i")) {
                     JsonArray line = lineElement.getAsJsonArray();
                     objects.items.put(line.get(0).getAsString(), readRecords(line.get(1).getAsJsonArray(), "", "0"));
+                }
+            }
+            for (Map<?, Records> all : List.of(objects.containers, objects.items)) {
+                for (Records records : all.values()) {
+                    if (records.size > 0) {
+                        objects.newest = Math.max(objects.newest, records.days[records.size - 1]);
+                    }
                 }
             }
         } catch (RuntimeException e) {
@@ -399,6 +434,11 @@ public final class TimelineObjects extends SavedData {
         Records records = new Records();
         for (JsonElement element : array) {
             JsonArray row = element.getAsJsonArray();
+            if (row.size() == 2) {
+                before = row.get(0).isJsonNull() ? null : row.get(0).getAsString();
+                beforeExtra = row.get(1).isJsonNull() ? null : row.get(1).getAsString();
+                continue;
+            }
             if (row.size() < 3) {
                 continue;
             }

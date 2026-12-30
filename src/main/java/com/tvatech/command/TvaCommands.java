@@ -523,7 +523,6 @@ public final class TvaCommands {
             case "rebuild" -> {
                 long hour = com.tvatech.system.WorldTime.hourIndex(level);
                 int blocks = com.tvatech.system.Timeline.switchTo(level, hour);
-                com.tvatech.system.TimelineItems.switchTo(level, hour);
                 done = "timeline rebuilt (" + blocks + " blocks)";
             }
             case "collar" -> {

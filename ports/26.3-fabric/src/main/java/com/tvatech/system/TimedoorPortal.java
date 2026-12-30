@@ -426,6 +426,8 @@ public final class TimedoorPortal {
                 // The whole doorway shares the clock the owner dialled in,
                 // so a beast stepping in first lands in the same moment.
                 WorldTime.setTime(target, destination.day(), destination.hour());
+                Timeline.arriveAt(target, arrival);
+                arrival = TimeTravel.nearestSafe(target, arrival);
             }
         }
 
@@ -486,6 +488,7 @@ public final class TimedoorPortal {
         if (destination.useTime()) {
             // Put the clock where they asked for it, then go.
             WorldTime.setTime(destination.level(), destination.day(), destination.hour());
+            Timeline.arriveAt(destination.level(), destination.landing());
             TimeTravel.markExplicitClock(player);
         }
         return TimeTravel.hopTo(player, destination.level(), destination.landing(),
@@ -516,9 +519,10 @@ public final class TimedoorPortal {
             // The same dialled moment as the owner's course - not a fresh
             // dice roll that would shove the world while they watch.
             WorldTime.setTime(destination.level(), destination.day(), destination.hour());
+            Timeline.arriveAt(destination.level(), destination.landing());
             TimeTravel.markExplicitClock(player);
         }
-        BlockPos landing = destination.landing();
+        BlockPos landing = TimeTravel.nearestSafe(destination.level(), destination.landing());
         TimeTravel.walkThrough(player, destination.level(), landing, destination.yaw(player.getYRot()));
         TimeTravel.onArrived(player, landing);
     }

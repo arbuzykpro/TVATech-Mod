@@ -68,7 +68,6 @@ public final class TvaEvents {
 
         // Server tick: portal animation, time doors, timeline catch-up.
         ServerTickEvents.END_SERVER_TICK.register(TvaEvents::onServerTick);
-        ServerTickEvents.END_SERVER_TICK.register(TvaEvents::onTimelineSweep);
 
         // A jump in flight must never outlive the player who started it.
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -95,10 +94,6 @@ public final class TvaEvents {
                 com.tvatech.command.TvaCommands.register(dispatcher));
 
         // The world remembers what it looked like on every day.
-        //
-        // Breaking is the only block event Fabric exposes; placements and
-        // neighbour updates are picked up by the periodic sweep instead, which
-        // is the same code path that catches fire, decay and pistons.
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             // A time door is held together by the TemPad. It is not something
             // you can mine apart while it is open.
@@ -106,9 +101,6 @@ public final class TvaEvents {
                 world.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT,
                         SoundSource.BLOCKS, 0.4F, 2.0F);
                 return false;
-            }
-            if (world instanceof ServerLevel serverLevel) {
-                Timeline.stashBreak(pos, state);
             }
             return true;
         });
@@ -160,7 +152,7 @@ public final class TvaEvents {
         com.tvatech.system.MissMinutes.tick(server);
         // Chunks that finished loading since the last tick get the version of
         // themselves that belongs to the current day.
-        Timeline.drainPendingChunks(server.overworld());
+        Timeline.tick(server);
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.tickCount % 20 == 0) {
@@ -173,23 +165,6 @@ public final class TvaEvents {
         }
     }
 
-    private static void onTimelineSweep(net.minecraft.server.MinecraftServer server) {
-        if (!TvaConfig.timelineBlocks || TvaConfig.timelineSweepTicks <= 0) {
-            return;
-        }
-        if (server.getTickCount() == 40) {
-            for (ServerLevel level : server.getAllLevels()) {
-                long hour = com.tvatech.system.WorldTime.hourIndex(level);
-                Timeline.switchTo(level, hour);
-                TimelineItems.switchTo(level, hour);
-            }
-            return;
-        }
-        if (server.getTickCount() % TvaConfig.timelineSweepTicks == 0) {
-            Timeline.sweep(server.overworld());
-            TimelineItems.sweep(server.overworld());
-        }
-    }
 
     // ==================================================================
     // Interaction

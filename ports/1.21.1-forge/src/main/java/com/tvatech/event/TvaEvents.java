@@ -175,33 +175,13 @@ public final class TvaEvents {
         TimeCollar.tick(server);
         ResetCharges.tick(server);
         MissMinutes.tick(server);
-        Timeline.drainPendingChunks(server.overworld());
+        Timeline.tick(server);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.tickCount % 20 == 0) {
                 MobileAbilities.tickCooldown(player);
                 MissMinutes.onInventorySeen(player);
             }
             ChronoFreeze.tickFor((Player)player);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onTimelineSweep(TickEvent.ServerTickEvent.Post event) {
-        MinecraftServer server = event.getServer();
-        if (!TvaConfig.timelineBlocks || TvaConfig.timelineSweepTicks <= 0) {
-            return;
-        }
-        if (server.getTickCount() == 40) {
-            for (ServerLevel level : server.getAllLevels()) {
-                long hour = WorldTime.hourIndex(level);
-                Timeline.switchTo(level, hour);
-                TimelineItems.switchTo(level, hour);
-            }
-            return;
-        }
-        if (server.getTickCount() % TvaConfig.timelineSweepTicks == 0) {
-            Timeline.sweep(server.overworld());
-            TimelineItems.sweep(server.overworld());
         }
     }
 
@@ -273,10 +253,6 @@ public final class TvaEvents {
             world.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.4f, 2.0f);
             event.setCanceled(true);
             return;
-        }
-        if (world instanceof ServerLevel) {
-            ServerLevel serverLevel = (ServerLevel)world;
-            Timeline.stashBreak(pos, state);
         }
     }
 
