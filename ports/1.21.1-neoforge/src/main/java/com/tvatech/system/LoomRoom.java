@@ -520,15 +520,23 @@ public final class LoomRoom {
         }
     }
 
+    /** Solid ground about this far away, or null when nothing around is loaded yet. */
     private static Vec3 near(ServerLevel level, ServerPlayer player, double far) {
-        double angle = RANDOM.nextDouble() * Math.PI * 2.0;
-        int x = player.getBlockX() + (int) (Math.cos(angle) * far);
-        int z = player.getBlockZ() + (int) (Math.sin(angle) * far);
-        if (!level.hasChunkAt(new BlockPos(x, 64, z))) {
-            return null;
+        for (int tries = 0; tries < 10; tries++) {
+            double angle = RANDOM.nextDouble() * Math.PI * 2.0;
+            // Closer and closer, for worlds that load slowly.
+            double reach = far * (1.0 - tries * 0.05);
+            int x = player.getBlockX() + (int) (Math.cos(angle) * reach);
+            int z = player.getBlockZ() + (int) (Math.sin(angle) * reach);
+            if (!level.hasChunkAt(new BlockPos(x, 64, z))) {
+                continue;
+            }
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            if (Math.abs(y - player.getY()) <= 40) {
+                return new Vec3(x + 0.5, y, z + 0.5);
+            }
         }
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        return Math.abs(y - player.getY()) > 40 ? null : new Vec3(x + 0.5, y, z + 0.5);
+        return null;
     }
 
     /** Is everything where it should be? For the self-test. */
