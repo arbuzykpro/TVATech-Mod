@@ -121,8 +121,8 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 
 ## Status
 
-6.0.4 is the last version uploaded to CurseForge (2026-12-30, all seven files). Of 6.0.3 only 26.3 Forge was uploaded.
-7.0.0 (the big update) is written and built but not uploaded to CurseForge yet.
+6.0.4 was uploaded to CurseForge before 7.0.0 (2026-12-30, all seven files). Of 6.0.3 only 26.3 Forge was uploaded.
+7.0.0 (the big update): all seven files uploaded to CurseForge 2026-12-30.
 - `system/LoomRoom`: the TVA's own Loom and O.B.'s workshop, an annex added next to the standing building (no new `EDITION`). Its state is one block walled in under the Loom (`MARK`: gold = fine, crying obsidian = broken, emerald = tree). Worlds from before 4.3.0 have solid rock there: never turn it into drops.
 - `NexusEvents.HEIST` is the chase after the Loom. `system/GodLoki` is the finale and its powers, `system/Council` the Kangs and the desk at the Citadel, `system/Workshop` O.B.'s upgrades (saved on the player as `tva_up_*`), `system/Guide` the step list (Miss Minutes, or `/tvacase guide`).
 - `LoomEntity` load: 1000 and up is the giant Loom, 2000 and up the tree. Both are drawn in `LoomGeometry`.
