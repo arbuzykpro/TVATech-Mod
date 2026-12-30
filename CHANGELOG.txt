@@ -1,5 +1,9 @@
 TVA Tech cumulative changelog (all versions in this folder)
 
+6.0.4 (all active versions)
+- On servers, and in worlds opened to LAN while somebody else is playing, a trip to the past only moves the clock. Blocks and chests stay as they are, so nobody can take away what others built.
+- Server owners can allow real time travel with the new setting multiplayerRewind. It is off by default.
+
 6.0.3 (all active versions)
 - Time travel really changes the world now. Go back to a day before you built something and it is not there yet; come back and it is. In six of the seven versions only the clock moved before.
 - Every block counts: placed, mined, blown up, pushed by pistons or grown, as long as a player is nearby.

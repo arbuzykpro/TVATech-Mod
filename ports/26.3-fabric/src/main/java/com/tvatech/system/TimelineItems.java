@@ -36,7 +36,7 @@ public final class TimelineItems {
 
     /** Called when an entity enters a level. */
     public static void onJoin(ServerLevel level, Entity entity) {
-        if (!TvaConfig.timelineBlocks || armed || !(entity instanceof ItemEntity item)) {
+        if (armed || !Timeline.records(level) || !(entity instanceof ItemEntity item)) {
             return;
         }
         UUID id = item.getUUID();
@@ -53,7 +53,7 @@ public final class TimelineItems {
      * disappearing - only {@code isRemoved()} means it was really gone.</p>
      */
     public static void onLeave(ServerLevel level, Entity entity) {
-        if (!TvaConfig.timelineBlocks || armed || !(entity instanceof ItemEntity item)) {
+        if (armed || !Timeline.records(level) || !(entity instanceof ItemEntity item)) {
             return;
         }
         UUID id = item.getUUID();
@@ -67,7 +67,7 @@ public final class TimelineItems {
 
     /** Called when the player opens a storage block: start following it. */
     public static void onContainerTouched(ServerLevel level, BlockPos pos) {
-        if (!TvaConfig.timelineBlocks || armed) {
+        if (armed || !Timeline.records(level)) {
             return;
         }
         if (level.getBlockEntity(pos) != null) {
@@ -82,10 +82,10 @@ public final class TimelineItems {
      * is looking near is re-filed. There are only ever a handful of those.</p>
      */
     public static void onAnyContainerChanged(ServerPlayer player) {
-        if (!TvaConfig.timelineBlocks || armed) {
+        ServerLevel level = player.level();
+        if (armed || !Timeline.records(level)) {
             return;
         }
-        ServerLevel level = player.level();
         TimelineObjects objects = objects(level);
         long hour = Timeline.hour(level);
         armed = true;
@@ -125,7 +125,7 @@ public final class TimelineItems {
     }
 
     static void sweepItems(ServerLevel level) {
-        if (!TvaConfig.timelineBlocks || armed) {
+        if (armed || !Timeline.records(level)) {
             return;
         }
         TimelineObjects objects = objects(level);

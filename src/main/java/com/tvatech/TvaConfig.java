@@ -119,6 +119,11 @@ public final class TvaConfig {
                     "as it was: builds you broke later are still there when you return.")
             .define("timelineBlocks", true);
 
+    private static final ForgeConfigSpec.BooleanValue MULTIPLAYER_REWIND = BUILDER_SPEC
+            .comment("Let trips to the past change the world on servers too. Everybody shares",
+                    "that world: one traveller takes away what the others built since then.")
+            .define("multiplayerRewind", false);
+
     private static final ForgeConfigSpec.IntValue TIMELINE_SWEEP_TICKS = BUILDER_SPEC
             .comment("How often (in ticks) the world is checked for changes that no",
                     "place/break event reported - fire, decay, pistons, fluids.")
@@ -202,6 +207,7 @@ public final class TvaConfig {
     public static double nauseaChance;
     public static int nauseaDurationTicks;
     public static boolean timelineBlocks;
+    public static boolean multiplayerRewind;
     public static int timelineSweepTicks;
     public static int timelineMaxEntries;
     public static int timelineLogSize;    public static boolean announceTimeline;
@@ -243,6 +249,7 @@ public final class TvaConfig {
         nauseaChance = NAUSEA_CHANCE.get();
         nauseaDurationTicks = NAUSEA_DURATION_TICKS.get();
         timelineBlocks = TIMELINE_BLOCKS.get();
+        multiplayerRewind = MULTIPLAYER_REWIND.get();
         timelineSweepTicks = TIMELINE_SWEEP_TICKS.get();
         timelineMaxEntries = TIMELINE_MAX_ENTRIES.get();
         timelineLogSize = TIMELINE_LOG_SIZE.get();        announceTimeline = ANNOUNCE_TIMELINE.get();

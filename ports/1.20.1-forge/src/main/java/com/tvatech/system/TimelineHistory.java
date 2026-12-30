@@ -194,6 +194,15 @@ public final class TimelineHistory extends SavedData {
     // Applying the timeline to the world
     // ------------------------------------------------------------------
 
+    void clear() {
+        changes.clear();
+        byChunk.clear();
+        stale.clear();
+        newest = Long.MIN_VALUE;
+        full = false;
+        setDirty();
+    }
+
     /** The newest hour anything is filed under. */
     long newest() {
         return newest;

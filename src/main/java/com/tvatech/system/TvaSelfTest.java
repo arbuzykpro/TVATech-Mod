@@ -40,6 +40,9 @@ public final class TvaSelfTest {
         }
         MinecraftServer server = event.getServer();
         LOGGER.info("=== TVA Tech self-test starting ===");
+        // The tests travel, on a dedicated server too.
+        boolean rewind = TvaConfig.multiplayerRewind;
+        TvaConfig.multiplayerRewind = true;
 
         checkGadgetNbt();
         checkChargeClamping();
@@ -73,6 +76,7 @@ public final class TvaSelfTest {
         checkHourlyTimeline(server);
         checkContainerTimeline(server);
         checkDroppedItemTimeline(server);
+        TvaConfig.multiplayerRewind = rewind;
         LOGGER.info("=== TVA Tech self-test finished ===");
     }
 
@@ -1659,6 +1663,22 @@ private static void checkFieldManual() {
         Timeline.sync(level.getServer());
         report("a time command takes nothing away",
                 level.getBlockState(housePos).is(net.minecraft.world.level.block.Blocks.BRICKS));
+
+        // With friends around, a trip only moves the clock.
+        WorldTime.setTime(level, 30, 8);
+        Timeline.watch(level, chestPos);
+        put(level, chestPos, 5, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+        TvaConfig.multiplayerRewind = false;
+        Timeline.shared = true;
+        WorldTime.setTime(level, 1, 8);
+        boolean stays = level.getBlockState(housePos).is(net.minecraft.world.level.block.Blocks.BRICKS)
+                && count(level, chestPos, 5) == 3;
+        WorldTime.setTime(level, 30, 9);
+        Timeline.shared = false;
+        TvaConfig.multiplayerRewind = true;
+        report("nobody's house is taken away on a server", stays
+                && level.getBlockState(housePos).is(net.minecraft.world.level.block.Blocks.BRICKS)
+                && count(level, chestPos, 5) == 3 && WorldTime.now(level)[0] == 30);
 
         Timeline.watch(level, chestPos);
         for (BlockPos pos : java.util.List.of(housePos, furnacePos, chestPos)) {

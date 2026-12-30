@@ -59,6 +59,8 @@ public final class Timeline {
     /** The mod itself is moving the clock, so the world has to follow. */
     private static boolean travelling;
     private static boolean applying;
+    /** Test hook: behave like a world with several players in it. */
+    static boolean shared;
 
     // ------------------------------------------------------------------
     // The clock
@@ -95,7 +97,7 @@ public final class Timeline {
     public static void sync(MinecraftServer server) {
         start(server);
         long now = WorldTime.hourIndex(server.overworld());
-        boolean asked = travelling;
+        boolean asked = travelling && rewinds(server);
         travelling = false;
         if (now == shown || applying || !TvaConfig.timelineBlocks) {
             if (!TvaConfig.timelineBlocks) {
@@ -123,6 +125,31 @@ public final class Timeline {
         }
     }
 
+    /**
+     * Whether a trip to the past really changes the world.
+     *
+     * <p>Everybody on a server shares one world, so one traveller would take
+     * away what all the others built. There a trip only moves the clock,
+     * unless the owner allows it with {@code multiplayerRewind}.</p>
+     */
+    private static boolean rewinds(MinecraftServer server) {
+        return TvaConfig.multiplayerRewind
+                || !shared && !server.isDedicatedServer() && server.getPlayerCount() <= 1;
+    }
+
+    /**
+     * Whether changes are filed here. A server that never goes back does not
+     * need to, except while its world still shows an older hour.
+     */
+    static boolean records(ServerLevel level) {
+        if (!follows(level)) {
+            return false;
+        }
+        return TvaConfig.multiplayerRewind || !level.getServer().isDedicatedServer()
+                || history(level).newest() > hour(level) || TimelineItems.objects(level).newest() > hour(level)
+                || !history(level).stale().isEmpty();
+    }
+
     /** The mod's own dimensions are outside of time. */
     private static boolean follows(ServerLevel level) {
         return TvaConfig.timelineBlocks
@@ -137,8 +164,15 @@ public final class Timeline {
         round = (round + 1) % ROUND;
         for (ServerLevel level : server.getAllLevels()) {
             drainPendingChunks(level);
-            if (follows(level)) {
+            if (records(level)) {
                 watch(level);
+            } else if (follows(level) && (history(level).size() > 0 || TimelineItems.objects(level).hasItems()
+                    || TimelineItems.objects(level).hasContainers())) {
+                // Old records would undo everything built since, if going back
+                // were ever switched on again.
+                history(level).clear();
+                TimelineItems.objects(level).clear();
+                copies(level).clear();
             }
             if (TvaConfig.timelineSweepTicks > 0 && server.getTickCount() % TvaConfig.timelineSweepTicks == 0) {
                 TimelineItems.sweepItems(level);
@@ -289,7 +323,7 @@ public final class Timeline {
 
     /** Files everything that changed in the watched chunks. */
     public static void sweep(ServerLevel level) {
-        if (applying || !follows(level)) {
+        if (applying || !records(level)) {
             return;
         }
         for (long key : new ArrayList<>(copies(level).keySet())) {

@@ -61,6 +61,11 @@ public final class TvaConfig {
 
     // --- timeline ---------------------------------------------------------
     public static boolean timelineBlocks = true;
+    /**
+     * Let trips to the past change the world on servers too. Everybody shares
+     * that world: one traveller takes away what the others built since then.
+     */
+    public static boolean multiplayerRewind = false;
     public static int timelineSweepTicks = 40;
     public static int timelineMaxEntries = 200000;
 
@@ -103,7 +108,8 @@ public final class TvaConfig {
                 tvaStaff = toggle(json, "tvaStaff");
                 nexusEvents = toggle(json, "nexusEvents");
                 loomExplodes = toggle(json, "loomExplodes");
-                if (noodle == null || json.get("voidEnabled") == null || json.get("loomExplodes") == null
+                multiplayerRewind = "true".equalsIgnoreCase(string(json, "multiplayerRewind", "false"));
+                if (json.get("multiplayerRewind") == null || noodle == null || json.get("voidEnabled") == null || json.get("loomExplodes") == null
                         || json.get("tvaStaff") == null || json.get("nexusEvents") == null) {
                     save();
                 }
@@ -141,6 +147,7 @@ public final class TvaConfig {
             json.addProperty("tvaStaff", tvaStaff);
             json.addProperty("nexusEvents", nexusEvents);
             json.addProperty("loomExplodes", loomExplodes);
+            json.addProperty("multiplayerRewind", multiplayerRewind);
             Path parent = CONFIG_FILE.getParent();
             if (parent != null) {
                 Files.createDirectories(parent);

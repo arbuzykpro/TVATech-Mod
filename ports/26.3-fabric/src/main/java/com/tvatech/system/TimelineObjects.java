@@ -217,6 +217,14 @@ public final class TimelineObjects extends SavedData {
         return new String[]{records.extraFor(day), records.payloadFor(day)};
     }
 
+    void clear() {
+        containers.clear();
+        items.clear();
+        byChunk.clear();
+        newest = Long.MIN_VALUE;
+        setDirty();
+    }
+
     long newest() {
         return newest;
     }
