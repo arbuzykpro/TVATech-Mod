@@ -122,6 +122,10 @@ If the network protocol changed, add: `[changed] Servers and players both need <
 ## Status
 
 6.0.4 is the last version uploaded to CurseForge (2026-12-30, all seven files). Of 6.0.3 only 26.3 Forge was uploaded.
+7.0.0 (the big update) is written and built but not uploaded to CurseForge yet.
+- `system/LoomRoom`: the TVA's own Loom and O.B.'s workshop, an annex added next to the standing building (no new `EDITION`). Its state is one block walled in under the Loom (`MARK`: gold = fine, crying obsidian = broken, emerald = tree). Worlds from before 4.3.0 have solid rock there: never turn it into drops.
+- `NexusEvents.HEIST` is the chase after the Loom. `system/GodLoki` is the finale and its powers, `system/Council` the Kangs and the desk at the Citadel, `system/Workshop` O.B.'s upgrades (saved on the player as `tva_up_*`), `system/Guide` the step list (Miss Minutes, or `/tvacase guide`).
+- `LoomEntity` load: 1000 and up is the giant Loom, 2000 and up the tree. Both are drawn in `LoomGeometry`.
 Servers (6.0.4): `Timeline.rewinds` decides whether a trip changes the world. On a dedicated server, or with two or more players, it only moves the clock unless `multiplayerRewind` is on; the user decided this on 2026-12-30.
 Timeline (6.0.3): `system/Timeline` copies the chunks around players and compares them every two seconds, so no loader events are needed. Records are filed under `Timeline.hour` (the hour the world shows), never under the clock. Move the clock only through `WorldTime`, which rebuilds the world; a clock that goes back any other way shifts the records instead. Chunks that were not loaded during a jump are `stale` until they load. Call `Timeline.arriveAt` before looking for a landing spot. Random clock nudges must stay forward only.
 `BranchGeometry` (6.0.2) is identical in all seven versions and is drawn twice: the glow without depth, then the strands with depth. Both halves of a strip must be wound the same way round, because 26.3 shades the back of a face darker.
